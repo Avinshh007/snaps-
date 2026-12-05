@@ -16,7 +16,7 @@ Open `http://localhost:3000`.
 ## WhatsApp booking flow
 
 1. Complete the booking form and select **Confirm Booking Request**.
-2. The site synchronously opens WhatsApp to `+91 98765 43210` with a prefilled message containing the booking ID, customer contact details, event, package, date and time, guest count, venue, address, Google Maps link, and notes.
+2. The site synchronously opens WhatsApp to `+91 8247432669` with a prefilled message containing the booking ID, customer contact details, event, package, date and time, guest count, venue, address, Google Maps link, and notes.
 3. Review the message and tap **Send** in WhatsApp. The site cannot send the message on the customer's behalf.
 4. Step 6 has **Send via WhatsApp** to reopen the same prefilled message, **Call Snap Stories**, and **Return to Home**.
 

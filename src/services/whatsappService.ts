@@ -1,6 +1,6 @@
 import type { Booking } from '../types';
 
-const ADMIN_WHATSAPP_NUMBER = '919876543210';
+const ADMIN_WHATSAPP_NUMBER = '918247432669';
 const COMPANY_NAME = 'Snap Stories';
 const MAX_MESSAGE_LENGTH = 1500;
 
@@ -15,7 +15,7 @@ function formatValue(value: string | number | undefined | null, fallback: string
 
 /** Frontend-only WhatsApp integration. The customer must tap Send in WhatsApp. */
 export class WhatsAppService {
-  static readonly ADMIN_PHONE = '+91 98765 43210';
+  static readonly ADMIN_PHONE = '+91 8247432669';
 
   static buildAdminMessage(booking: Booking): string {
     const location = booking.eventLocation;
@@ -46,13 +46,27 @@ export class WhatsAppService {
       `*Google Maps:* ${formatValue(mapsUrl, 'Not provided', 250)}`,
     ];
 
+    const termsSection = [
+      '──────────────',
+      '*TERMS & CONDITIONS*',
+      '',
+      '★ Additional ₹500 per hour after 4 hours of event coverage.',
+      '',
+      '★ Reels will be posted only after full payment has been received.',
+      '',
+      `✅ *Terms & Conditions Accepted: ${booking.termsAccepted === true ? 'YES' : 'NO'}*`,
+      '──────────────',
+    ].join('\n');
     const messageWithoutNotes = lines.join('\n');
     const notesLabel = '*Special Notes:* ';
-    const availableNotesLength = Math.max(0, MAX_MESSAGE_LENGTH - messageWithoutNotes.length - 1 - notesLabel.length);
+    const availableNotesLength = Math.max(0, MAX_MESSAGE_LENGTH - messageWithoutNotes.length - termsSection.length - notesLabel.length - 2);
     const notes = formatValue(booking.notes, 'None', availableNotesLength);
-    const message = `${messageWithoutNotes}\n${notesLabel}${notes}`;
-
-    return message.length <= MAX_MESSAGE_LENGTH ? message : message.slice(0, MAX_MESSAGE_LENGTH);
+    const bookingSection = `${messageWithoutNotes}\n${notesLabel}${notes}`;
+    const availableBookingLength = Math.max(0, MAX_MESSAGE_LENGTH - termsSection.length - 2);
+    const boundedBookingSection = bookingSection.length <= availableBookingLength
+      ? bookingSection
+      : bookingSection.slice(0, availableBookingLength);
+    return `${boundedBookingSection}\n\n${termsSection}`;
   }
 
   static buildUrl(text: string, phone: string = ADMIN_WHATSAPP_NUMBER): string {
@@ -63,6 +77,7 @@ export class WhatsAppService {
 
   /** Call synchronously from the confirm click so mobile browsers allow the WhatsApp window. */
   static sendBookingToAdmin(booking: Booking): boolean {
+    if (booking.termsAccepted !== true) return false;
     try {
       const url = this.buildUrl(this.buildAdminMessage(booking));
       const whatsappWindow = window.open(url, '_blank');

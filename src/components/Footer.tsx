@@ -33,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
                 <Instagram className="w-4 h-4" />
               </a>
               <a
-                aria-label="WhatsApp Snap Stories" href="https://wa.me/919876543210"
+                aria-label="WhatsApp Snap Stories" href="https://wa.me/918247432669"
                 target="_blank"
                 rel="noreferrer"
                 className="p-2.5 rounded-full bg-neutral-900 hover:bg-emerald-600 text-neutral-300 hover:text-white transition"
@@ -89,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
             <div className="text-xs text-neutral-400 space-y-2 font-inter">
               <p>📍 KAKINADA</p>
               <p>✉️ <a href="mailto:bhargav@snapstories.in">bhargav@snapstories.in</a></p>
-              <p>📞 <a href="tel:+919876543210">+91 98765 43210</a></p>
+              <p>📞 <a href="tel:+918247432669">+91 8247432669</a></p>
             </div>
             <button
               onClick={onOpenBooking}
@@ -107,7 +107,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
           <div className="flex items-center space-x-6 mt-4 sm:mt-0">
 
             <span className="flex items-center text-amber-500">
-              Made with <Heart className="w-3 h-3 mx-1 fill-amber-500" /> for India
+              <Heart className="w-3 h-3 mx-1 fill-amber-500" /> 
             </span>
           </div>
         </div>

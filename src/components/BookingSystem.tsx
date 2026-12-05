@@ -72,7 +72,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
     if (isOpen) {
       if (preselectedCategory) { setEventType(preselectedCategory); setStep(1); setDuration(preselectedPackage || "4 Hours Express"); }
       if (preselectedCity) {setCity(preselectedCity); setEventLocation(null);}
-      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setDate(localDate());}
+      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setDate(localDate());setTermsAccepted(false);}
       if (preselectedDate) setDate(preselectedDate);
       setValidationError(null);
     }
@@ -84,6 +84,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const [customerEmail, setCustomerEmail] = useState('');
   const [guestsCount, setGuestsCount] = useState<string>('');
   const [additionalNotes, setAdditionalNotes] = useState<string>('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [city,setCity] = useState(preselectedCity || '');
   // Location state
@@ -104,6 +105,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 
     if (step === 2 && (!date || date < localDate())) {setValidationError("Choose today or a future date.");return;}
     if (step === 3 && (!customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {setValidationError("Enter your name, a valid mobile number and a valid email if supplied.");return;}
+    if (step === 3 && !termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');return;}
 
     if (step === 4) {
       if (!eventLocation || !Number.isFinite(eventLocation.latitude) || !Number.isFinite(eventLocation.longitude)) {
@@ -126,6 +128,8 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 
   const handleConfirmWhatsAppBooking = () => {
     setValidationError(null);
+
+    if (!termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');setStep(3);return;}
 
     // Validation check
     if (!customerName.trim() || !customerPhone.trim()) {
@@ -174,6 +178,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
       duration,
       guestsCount,
       notes: additionalNotes,
+      termsAccepted,
     };
 
     // Open WhatsApp during the user's click gesture, before any asynchronous work.
@@ -422,7 +427,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       required
                       aria-label="Mobile number" value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="e.g. +91 98765 43210"
+                      placeholder="e.g. +91 8247432669"
                       className="w-full bg-black/80 border border-neutral-800 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
                     />
                   </div>
@@ -468,6 +473,19 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     className="w-full bg-black/80 border border-neutral-800 rounded-2xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 font-inter resize-none"
                   />
                 </div>
+
+                <section className="rounded-2xl border border-orange-500/40 bg-orange-500/[0.07] p-4 sm:p-5 space-y-3" aria-labelledby="booking-terms-heading">
+                  <h3 id="booking-terms-heading" className="font-space font-bold text-sm text-white">Important Terms &amp; Conditions</h3>
+                  <ul className="space-y-2 text-xs sm:text-sm leading-relaxed text-neutral-200">
+                    <li className="flex gap-2"><span aria-hidden="true" className="text-orange-400 shrink-0">★</span><span>For event coverage exceeding 4 hours, an additional charge of ₹500 per extra hour will apply.</span></li>
+                    <li className="flex gap-2"><span aria-hidden="true" className="text-orange-400 shrink-0">★</span><span>Reels will be posted only after full payment has been received.</span></li>
+                  </ul>
+                  <label className="flex items-start gap-3 pt-2 border-t border-orange-500/20 text-xs sm:text-sm leading-relaxed text-neutral-100 cursor-pointer">
+                    <input type="checkbox" checked={termsAccepted} onChange={(e) => {setTermsAccepted(e.target.checked);setValidationError(null);}} className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500" />
+                    <span>I have read and agree to the above Terms &amp; Conditions. <span className="text-orange-400">*</span></span>
+                  </label>
+                  {!termsAccepted && customerName.trim() && /^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) && (!customerEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) && <p className="text-xs text-orange-300" role="status">Please accept the Terms &amp; Conditions to continue.</p>}
+                </section>
               </div>
             )}
 
@@ -537,6 +555,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <div className="font-bold text-white">{duration}</div>
                     </div>
                   </div>
+                  {termsAccepted && <div className="pt-3 border-t border-neutral-800 text-xs"><span className="text-neutral-400 font-mono">Terms &amp; Conditions:</span> <span className="font-bold text-emerald-400">Accepted ✓</span></div>}
 
                   {eventLocation && (
                     <div className="pt-3 border-t border-neutral-800 space-y-2 text-xs">
@@ -647,7 +666,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => WhatsAppService.sendBookingToAdmin(completedBooking)}
+                    onClick={() => {if (completedBooking.termsAccepted) WhatsAppService.sendBookingToAdmin(completedBooking);}}
                     className="py-3 px-3 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-space font-bold text-xs uppercase tracking-wider transition flex items-center justify-center space-x-1.5 shadow-lg"
                   >
                     <MessageSquare className="w-4 h-4" />
@@ -684,7 +703,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  disabled={step === 4 && (!eventLocation || !eventLocation.confirmed)}
+                  disabled={(step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation || !eventLocation.confirmed))}
                   className="px-6 py-2.5 rounded-full bg-gradient-brand text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-2"
                 >
                   <span>Continue</span>

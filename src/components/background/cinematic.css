@@ -1,0 +1,101 @@
+.story-site:has(> .cinematic-backdrop) {
+  isolation: isolate;
+}
+.cinematic-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 89% 38%,
+      color-mix(in srgb, var(--tangerine) 10%, transparent),
+      transparent 46%
+    ),
+    radial-gradient(ellipse at 1% 85%, color-mix(in srgb, var(--orange) 7%, transparent), transparent 50%),
+    var(--canvas);
+}
+.cinematic-backdrop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.cinematic-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 34%, color-mix(in srgb, var(--canvas) 13%, transparent) 75%),
+    linear-gradient(0deg, color-mix(in srgb, var(--canvas) 45%, transparent), transparent 36%);
+}
+.cinematic-backdrop i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--gold) 30%, transparent);
+  box-shadow:
+    7vw 28vh 1px,
+    17vw 65vh 2px,
+    41vw 15vh 1px,
+    68vw 87vh 1px,
+    84vw 20vh 2px,
+    93vw 62vh 1px;
+}
+.cinematic-backdrop i + i {
+  left: 8%;
+  top: 8%;
+  opacity: 0.5;
+}
+.cinematic-motion i {
+  animation: cinema-drift 19s ease-in-out infinite alternate;
+}
+.cinematic-motion i + i {
+  animation-delay: -11s;
+  animation-direction: alternate-reverse;
+}
+@keyframes cinema-drift {
+  to {
+    transform: translate3d(-7px, -24px, 0);
+  }
+}
+.story-site:has(> .cinematic-backdrop) .story-hero {
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in srgb, var(--orange) 18%, var(--canvas)),
+    transparent 78%
+  );
+}
+.story-site:has(> .cinematic-backdrop) .arc-gallery {
+  background: color-mix(in srgb, var(--canvas) 55%, transparent);
+}
+html.dark .story-site:has(> .cinematic-backdrop) #faq {
+  background: linear-gradient(90deg, #000b, #0009 68%, #0003);
+}
+html.light .cinematic-backdrop canvas {
+  filter: opacity(0.25);
+}
+@media (max-width: 900px) {
+  .cinematic-backdrop i + i {
+    display: none;
+  }
+  .cinematic-backdrop canvas {
+    filter: opacity(0.72);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-motion i {
+    animation: none;
+  }
+}
+html.dark .cinematic-backdrop canvas {
+  filter: opacity(0.65);
+}
+@media (max-width: 650px) {
+  html.dark .cinematic-backdrop canvas {
+    filter: opacity(0.48);
+  }
+}

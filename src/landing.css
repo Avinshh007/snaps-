@@ -35,3 +35,10 @@
 .facts {background:var(--surface);border:1px solid var(--line);border-radius:20px}
 .facts div+div {border-left:1px solid var(--line)}
 @media(max-width:650px){.facts div:nth-child(3){border-left:0}.feature-section h2 {margin-bottom:30px}.number-card h3 {margin-top:12px}}
+
+.cities .city-viewport {justify-content:flex-start;gap:0;padding:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.city-viewport::-webkit-scrollbar {display:none}
+.city-row {flex:0 0 auto;min-width:100%;display:flex;align-items:center;justify-content:space-around;gap:clamp(18px,3vw,46px);padding-inline:clamp(9px,1.5vw,23px)}
+.city-row button {flex:none}
+.cities .kicker {display:flex;align-items:center;justify-content:center;gap:8px}
+.cities .city-pause {display:grid;place-items:center;width:28px;min-height:28px;border:1px solid var(--line);border-radius:50%}

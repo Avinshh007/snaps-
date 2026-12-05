@@ -1,6 +1,7 @@
 import { useState, lazy, Suspense } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ThemeProvider } from './context/ThemeContext';
+import { CinematicBackground } from './components/background/CinematicBackground';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { Gallery } from './components/Gallery';
@@ -9,6 +10,7 @@ import { Promo, BookingIntro, type BookingSelection } from './components/Booking
 import { CalendarDays, MessageCircle } from 'lucide-react';
 import { Benefits, LuxuryBanner, WhyChooseUs } from './components/WhyChooseUs';
 import { Packages } from './components/Packages';
+import { BecomePartner } from './components/BecomePartner';
 import { Testimonials } from './components/Testimonials';
 import { FAQ } from './components/FAQ';
 import { Footer } from './components/Footer';
@@ -28,6 +30,7 @@ export default function App() {
   function book(next: BookingSelection = {}) {setSelection(next);setStarted(true);setOpen(true);}
   function navigate(id:string) {document.getElementById(id)?.scrollIntoView();}
   return <ThemeProvider><MotionConfig reducedMotion="user"><div className="story-site">
+    {import.meta.env.VITE_CINEMATIC_BACKGROUND !== 'false' && <CinematicBackground/>}
     <a className="skip-link" href="#main">Skip to content</a>
     <Navbar onOpenBooking={()=>book()}/>
     <main id="main"><Hero onOpenBooking={()=>book()} onExploreCreators={()=>navigate('packages')}/>
@@ -38,9 +41,9 @@ export default function App() {
     <Testimonials onPlayVideoTestimonial={(event,name,avatar,thumbnail)=>{
       const review=TESTIMONIALS.find(t=>t.clientName===name && t.event===event);
       if(review?.instagramUrl) setReel({id:review.id,title:event+' client review',category:'Other',creatorName:name,creatorAvatar:avatar,thumbnail,instagramUrl:review.instagramUrl,isReel:true,aspectRatio:'9:16'});
-    }}/><FAQ/><Promo/><BookingIntro onBook={book}/></main>
+    }}/><BecomePartner/><FAQ/><Promo/><BookingIntro onBook={book}/></main>
     <Footer onNavigate={navigate} onOpenBooking={()=>book()}/>
-    <div className="quick-links"><button aria-label="Book now" onClick={()=>book()}><CalendarDays/><span>Book now</span></button><a href="https://wa.me/919876543210" aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><MessageCircle/><span>Chat on WhatsApp</span></a></div>
+    <div className="quick-links"><button aria-label="Book now" onClick={()=>book()}><CalendarDays/><span>Book now</span></button><a href="https://wa.me/918247432669" aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><MessageCircle/><span>Chat on WhatsApp</span></a></div>
     <ReelPlayerModal reel={reel} onClose={()=>setReel(null)}/>
     {started && <Suspense fallback={<p role="status" className="loading-booking">Opening booking…</p>}><BookingSystem isOpen={open} onClose={()=>setOpen(false)} preselectedCategory={selection.category} preselectedPackage={selection.packageName} preselectedCity={selection.city} preselectedDate={selection.date}/></Suspense>}
   </div></MotionConfig></ThemeProvider>;

@@ -1,5 +1,6 @@
 import { Camera, Check, Clock, MapPin } from 'lucide-react';
 import { BASE_PRICES, CITIES, PACKAGE_PRESETS, TIME_SLOTS } from '../data/mockData';
+import { ShootCities } from './ShootCities';
 import type { PackagePreset } from '../types';
 
 const benefits = [
@@ -10,7 +11,7 @@ const benefits = [
 export function Benefits({onBook}:{onBook:(city?:string)=>void}) {
   return <section id="benefits" className="benefits"><div className="section-wrap"><div className="feature-row">{benefits.map(b=><article key={b.title}><h3>{b.title}</h3><p>{b.body}</p></article>)}</div>
     <button className="pill primary" onClick={()=>onBook()}>Book now ↗</button></div>
-    <div className="cities"><p className="kicker">Where we shoot</p><div>{CITIES.map(city=><button key={city} onClick={()=>onBook(city)}>{city}</button>)}</div></div></section>;
+    <ShootCities onBook={onBook}/></section>;
 }
 export function LuxuryBanner({onBook}:{onBook:(p:PackagePreset)=>void}) {
   const p=PACKAGE_PRESETS.find(p=>p.title==='Wedding Reel Deluxe');

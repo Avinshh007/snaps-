@@ -155,6 +155,7 @@ export interface Booking {
   duration?: string;
   guestsCount?: string;
   notes?: string;
+  termsAccepted?: boolean;
 }
 
 export interface Testimonial {

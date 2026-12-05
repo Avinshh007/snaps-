@@ -1,0 +1,27 @@
+.partner {
+  background:radial-gradient(ellipse at 12% 12%,color-mix(in srgb,var(--orange) 7%,transparent),transparent 60%),var(--canvas);
+}
+.partner h2 {font-size:clamp(2.55rem,5.2vw,5rem);line-height:1.04;margin:16px 0 18px}
+.partner-intro {max-width:56ch;line-height:1.65;color:var(--muted);margin-bottom:22px}
+.partner-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(30px,4vw,58px)}
+.partner-grid article,.creator-panel {background:color-mix(in srgb,var(--surface) 99%,var(--ink));border:1px solid var(--line);border-radius:16px}
+.partner-grid article {padding:24px;transition:border-color 180ms}
+.partner-grid article:hover {border-color:color-mix(in srgb,var(--orange) 50%,var(--line))}
+.partner-grid svg {color:var(--tangerine)}
+.partner-grid h3 {font-size:1.05rem;font-weight:600;margin:16px 0 6px}
+.partner-grid p,.creator-panel form p {color:var(--muted);line-height:1.5;font-size:.92rem}
+.creator-dialog {inset:0;margin:auto;border:0;padding:0;background:transparent;color:var(--ink);width:min(640px,calc(100% - 24px));max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px}
+.creator-dialog::backdrop {background:#000c}
+.creator-panel {padding:clamp(18px,3vw,32px)}
+.creator-panel header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.partner .creator-panel h2 {font-size:clamp(1.65rem,3vw,2.1rem);margin:0}
+.creator-panel header button {display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;flex:none}
+.creator-panel form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.creator-panel label {display:grid;align-content:start;gap:6px;font-weight:550;font-size:.85rem}
+.creator-panel :is(input,select,textarea) {width:100%;min-width:0;background:var(--canvas);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);font:inherit}
+.creator-panel textarea {resize:vertical}
+.creator-wide {grid-column:1/-1}
+.creator-panel button[type=submit] {justify-self:start}
+@media(max-width:900px){.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.partner-grid,.creator-panel form{grid-template-columns:minmax(0,1fr)}.creator-panel :is(input,select,textarea){font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.partner-grid article{transition:none}}
