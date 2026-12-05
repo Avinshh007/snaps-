@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { EventCategory, TimeSlotId, Booking, EventLocation } from '../types';
-import { EVENT_CATEGORIES, TIME_SLOTS } from '../data/mockData';
+import { BASE_PRICES, PACKAGE_PRESETS, EVENT_CATEGORIES, TIME_SLOTS } from '../data/mockData';
 import { EventLocationPicker } from './EventLocationPicker';
 import { WhatsAppService } from '../services/whatsappService';
 import { generateBookingId } from '../services/invoiceService';
@@ -33,18 +33,25 @@ interface BookingSystemProps {
   preselectedDate?: string;
   preselectedSlot?: TimeSlotId;
   preselectedCategory?: EventCategory;
-  onBookingConfirmed: (newBooking: Booking) => void;
+  preselectedPackage?: string;
+  preselectedCity?: string;
+}
+
+function localDate(offset = 0) {
+  const day = new Date();
+  day.setDate(day.getDate() + offset);
+  return [day.getFullYear(), String(day.getMonth()+1).padStart(2,'0'), String(day.getDate()).padStart(2,'0')].join('-');
 }
 
 export const BookingSystem: React.FC<BookingSystemProps> = ({
   isOpen,
   onClose,
-  preselectedDate = '2026-08-15',
+  preselectedDate,
   preselectedSlot = 'evening',
-  preselectedCategory = 'Wedding',
-  onBookingConfirmed,
+  preselectedCategory,
+  preselectedPackage, preselectedCity,
 }) => {
-  if (!isOpen) return null;
+
 
   // 6 Steps:
   // 1: Event Type & Duration
@@ -56,28 +63,29 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const [step, setStep] = useState<number>(1);
 
   // Form states
-  const [eventType, setEventType] = useState<EventCategory>(preselectedCategory);
-  const [duration, setDuration] = useState<string>('4 Hours Coverage');
-  const [date, setDate] = useState<string>(preselectedDate);
+  const [eventType, setEventType] = useState<EventCategory>(preselectedCategory || 'Wedding');
+  const [duration, setDuration] = useState<string>('4 Hours Express');
+  const [date, setDate] = useState<string>(preselectedDate || localDate());
   const [timeSlot, setTimeSlot] = useState<TimeSlotId>(preselectedSlot);
 
   useEffect(() => {
     if (isOpen) {
-      setStep(1);
-      setCompletedBooking(null);
-      if (preselectedCategory) setEventType(preselectedCategory);
+      if (preselectedCategory) { setEventType(preselectedCategory); setStep(1); setDuration(preselectedPackage || "4 Hours Express"); }
+      if (preselectedCity) {setCity(preselectedCity); setEventLocation(null);}
+      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setDate(localDate());}
       if (preselectedDate) setDate(preselectedDate);
-      if (preselectedSlot) setTimeSlot(preselectedSlot);
+      setValidationError(null);
     }
-  }, [isOpen, preselectedCategory, preselectedDate, preselectedSlot]);
+  }, [isOpen, preselectedCategory, preselectedPackage, preselectedCity, preselectedDate]);
 
   // Customer Details
-  const [customerName, setCustomerName] = useState('Rahul Verma');
-  const [customerPhone, setCustomerPhone] = useState('+91 98765 12345');
-  const [customerEmail, setCustomerEmail] = useState('rahul.verma@example.com');
-  const [guestsCount, setGuestsCount] = useState<string>('100-250 Guests');
-  const [additionalNotes, setAdditionalNotes] = useState<string>('Cinematic wedding reels with slow-motion bridal entry.');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [guestsCount, setGuestsCount] = useState<string>('');
+  const [additionalNotes, setAdditionalNotes] = useState<string>('');
 
+  const [city,setCity] = useState(preselectedCity || '');
   // Location state
   const [eventLocation, setEventLocation] = useState<EventLocation | null>(null);
 
@@ -85,44 +93,20 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [completedBooking, setCompletedBooking] = useState<Booking | null>(null);
 
-  // Pricing math
-  const basePrices: Record<EventCategory, number> = {
-    Wedding: 19999,
-    Engagement: 12999,
-    Reception: 17999,
-    Haldi: 14999,
-    Mehendi: 14999,
-    Birthday: 11999,
-    'Birthday Celebration': 11999,
-    Anniversary: 12999,
-    'Car shoot': 9999,
-    'Baby Shower': 11999,
-    Housewarming: 10999,
-    'Corporate Event': 15999,
-    'Product Shoot': 16999,
-    'Fashion Shoot': 14999,
-    'College Event': 11999,
-    Sangeet: 14999,
-    'Pre-Wedding Shoot': 16999,
-    Other: 9999,
-  };
+  // The existing category rate applies to all coverage options in that category.
+  const basePrices = BASE_PRICES;
 
   const totalAmount = basePrices[eventType] || 14999;
-  const advanceAmount = Math.round(totalAmount * 0.25);
-  const balanceAmount = totalAmount - advanceAmount;
+
 
   const handleNextStep = () => {
     setValidationError(null);
 
-    if (step === 3) {
-      if (!customerName.trim() || !customerPhone.trim()) {
-        setValidationError('Please fill in your Full Name and Mobile Number to proceed.');
-        return;
-      }
-    }
+    if (step === 2 && (!date || date < localDate())) {setValidationError("Choose today or a future date.");return;}
+    if (step === 3 && (!customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {setValidationError("Enter your name, a valid mobile number and a valid email if supplied.");return;}
 
     if (step === 4) {
-      if (!eventLocation || !eventLocation.latitude || !eventLocation.longitude) {
+      if (!eventLocation || !Number.isFinite(eventLocation.latitude) || !Number.isFinite(eventLocation.longitude)) {
         setValidationError('Please select your event location using GPS or Search.');
         return;
       }
@@ -156,6 +140,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
       return;
     }
 
+    if (!date || date < localDate()) {setStep(2);setValidationError("Choose today or a future date.");return;}
     const slotObj = TIME_SLOTS.find((s) => s.id === timeSlot);
     const slotLabel = slotObj?.label || 'Evening Prime';
     const timeRange = slotObj?.timeRange || '4:00 PM - 8:00 PM';
@@ -172,17 +157,17 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
       creatorName,
       creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
       eventType,
-      city: eventLocation.city || eventLocation.venueName?.split(',')[0] || 'Hyderabad',
+      city: eventLocation.city || city,
       date,
       slot: timeSlot,
       slotLabel,
       timeRange,
       totalAmount,
-      advancePaid: advanceAmount,
-      balanceAmount,
+      advancePaid: 0,
+      balanceAmount: totalAmount,
       paymentMethod: 'UPI',
       paymentStatus: 'Pending',
-      status: 'Confirmed',
+      status: 'Request prepared',
       createdAt: new Date().toISOString().split('T')[0],
       deliverablesDueDate: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
       eventLocation,
@@ -192,26 +177,20 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
     };
 
     // Open WhatsApp during the user's click gesture, before any asynchronous work.
-    WhatsAppService.sendBookingToAdmin(newBookingObj);
+    if (!WhatsAppService.sendBookingToAdmin(newBookingObj)) {setValidationError("Allow WhatsApp to open, then try again.");return;}
     setCompletedBooking(newBookingObj);
-    try {
-      onBookingConfirmed(newBookingObj);
-    } catch (error) {
-      console.warn('Could not update the local booking view:', error);
-    }
     setStep(6);
   };
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (isOpen) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [isOpen]);
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-black/90 backdrop-blur-2xl"
-        />
+      <dialog ref={dialog} className="booking-dialog" aria-label="Book a reel shoot" onCancel={onClose}>
+
 
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -236,7 +215,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
             </div>
 
             <button
-              onClick={onClose}
+              aria-label="Close booking" onClick={onClose}
               className="p-2 rounded-full bg-black/60 hover:bg-black text-neutral-400 hover:text-white border border-neutral-800 transition"
             >
               <X className="w-5 h-5" />
@@ -255,7 +234,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
           <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
             {/* Validation Banner */}
             {validationError && (
-              <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/40 text-red-400 text-xs font-mono flex items-center space-x-2">
+              <div role="alert" className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/40 text-red-400 text-xs font-mono flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                 <span>{validationError}</span>
               </div>
@@ -278,7 +257,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     <button
                       key={ev}
                       type="button"
-                      onClick={() => setEventType(ev)}
+                      onClick={() => {setEventType(ev);setDuration("4 Hours Express");}}
                       className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between h-24 ${eventType === ev
                         ? 'bg-gradient-brand text-white border-amber-400 font-bold shadow-[0_0_20px_rgba(255,59,0,0.4)]'
                         : 'bg-neutral-900/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
@@ -302,6 +281,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {[
+                      ...PACKAGE_PRESETS.filter(p=>p.category === eventType).map(p=>({label:p.title,detail:p.duration})),
                       { label: '4 Hours Express', detail: '1x 4K Master Reel + Teaser' },
                       { label: '8 Hours Full Day', detail: '3x 4K Master Reels + Raw Footages' },
                       { label: '12 Hours Grand Production', detail: '5x 4K Reels + Drone Cinema' },
@@ -340,10 +320,10 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 <div className="bg-neutral-900/80 border border-neutral-800 p-5 rounded-3xl space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono uppercase text-amber-400 font-bold">
-                      Available Dates (August / September 2026)
+                      Event date
                     </span>
                     <input
-                      type="date"
+                      type="date" aria-label="Event date" min={localDate()}
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       className="bg-black border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-amber-400 font-mono focus:outline-none"
@@ -351,20 +331,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   </div>
 
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2">
-                    {[
-                      '2026-08-10',
-                      '2026-08-12',
-                      '2026-08-15',
-                      '2026-08-18',
-                      '2026-08-20',
-                      '2026-08-25',
-                      '2026-08-28',
-                      '2026-09-01',
-                      '2026-09-05',
-                      '2026-09-10',
-                      '2026-09-15',
-                      '2026-09-20',
-                    ].map((d) => (
+                    {Array.from({length:6}, (_,i)=>localDate(i)).map((d) => (
                       <button
                         key={d}
                         type="button"
@@ -375,7 +342,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                           }`}
                       >
                         <div className="text-xs font-bold">{d.slice(8)}</div>
-                        <div className="text-[10px] text-neutral-400 uppercase">{d.slice(5, 7)} / 2026</div>
+                        <div className="text-[10px] text-neutral-400 uppercase">{d.slice(5, 7)} / {d.slice(0,4)}</div>
                       </button>
                     ))}
                   </div>
@@ -438,7 +405,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <input
                         type="text"
                         required
-                        value={customerName}
+                        aria-label="Full name" value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         placeholder="e.g. Rahul Kumar"
                         className="w-full bg-black/80 border border-neutral-800 rounded-2xl pl-9 pr-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
@@ -453,7 +420,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     <input
                       type="text"
                       required
-                      value={customerPhone}
+                      aria-label="Mobile number" value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="e.g. +91 98765 43210"
                       className="w-full bg-black/80 border border-neutral-800 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
@@ -466,7 +433,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     </label>
                     <input
                       type="email"
-                      value={customerEmail}
+                      aria-label="Email address" value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
                       placeholder="rahul@example.com"
                       className="w-full bg-black/80 border border-neutral-800 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
@@ -480,7 +447,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     </label>
                     <input
                       type="text"
-                      value={guestsCount}
+                      aria-label="Number of guests" value={guestsCount}
                       onChange={(e) => setGuestsCount(e.target.value)}
                       placeholder="e.g. 150 Guests"
                       className="w-full bg-black/80 border border-neutral-800 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
@@ -495,7 +462,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   </label>
                   <textarea
                     rows={3}
-                    value={additionalNotes}
+                    aria-label="Additional notes" value={additionalNotes}
                     onChange={(e) => setAdditionalNotes(e.target.value)}
                     placeholder="Specify special songs, bride/groom entry, drone footage requests, or lighting notes..."
                     className="w-full bg-black/80 border border-neutral-800 rounded-2xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 font-inter resize-none"
@@ -516,7 +483,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   </p>
                 </div>
 
-                <EventLocationPicker
+                <EventLocationPicker initialCity={city}
                   location={eventLocation}
                   onChangeLocation={(loc) => setEventLocation(loc)}
                   onConfirmLocation={() => {
@@ -566,13 +533,14 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <div className="font-bold text-white">{date} ({timeSlot})</div>
                     </div>
                     <div>
-                      <span className="text-neutral-400 font-mono text-[10px]">COVERAGE DURATION:</span>
+                      <span className="text-neutral-400 font-mono text-[10px]">PACKAGE / COVERAGE:</span>
                       <div className="font-bold text-white">{duration}</div>
                     </div>
                   </div>
 
                   {eventLocation && (
                     <div className="pt-3 border-t border-neutral-800 space-y-2 text-xs">
+                      <p>{[customerEmail,guestsCount,additionalNotes].filter(Boolean).join(" ? ")}</p>
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-400 font-mono text-[10px] uppercase">📍 Shoot Location:</span>
                         {eventLocation.verified && (
@@ -599,19 +567,10 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   )}
                 </div>
 
-                {/* Primary Confirm Booking Button */}
-                <button
-                  type="button"
-                  onClick={handleConfirmWhatsAppBooking}
-                  className="w-full py-4 rounded-2xl bg-gradient-brand text-white font-space font-bold text-sm uppercase tracking-wider shadow-[0_0_30px_rgba(255,59,0,0.5)] hover:brightness-110 active:scale-98 transition flex items-center justify-center space-x-2.5"
-                >
-                  <CheckCircle2 className="w-5 h-5 text-white" />
-                  <span>Confirm Booking Request</span>
-                  <Send className="w-4 h-4 ml-1" />
-                </button>
+
 
                 <p className="text-[11px] text-neutral-400 text-center font-inter">
-                  Clicking "Confirm Booking Request" opens WhatsApp with your booking details ready to send to our team.
+                  Clicking "Open WhatsApp" opens WhatsApp with your booking details ready to send to our team.
                 </p>
               </div>
             )}
@@ -738,13 +697,13 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   className="px-6 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:bg-emerald-500 transition flex items-center space-x-2"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Confirm booking</span>
+                  <span>Open WhatsApp</span>
                 </button>
               )}
             </div>
           )}
         </motion.div>
-      </div>
+      </dialog>
     </AnimatePresence>
   );
 };

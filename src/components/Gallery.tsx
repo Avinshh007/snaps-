@@ -1,138 +1,67 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import { GALLERY_ITEMS } from '../data/mockData';
-import { Play, Eye, Heart, Flame } from 'lucide-react';
+import type { GalleryItem } from '../types';
 
-export const Gallery: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('All');
+const available = GALLERY_ITEMS.filter(item => item.instagramUrl || item.videoUrl);
 
-  const categories = [
-    'All',
-    'Wedding',
-    'Haldi',
-    'Product Shoot',
-    'Engagement',
-  ];
-
-  const filteredItems =
-    activeTab === 'All'
-      ? GALLERY_ITEMS
-      : GALLERY_ITEMS.filter((item) => item.category === activeTab);
-
-  return (
-    <section id="gallery" className="py-24 bg-black relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-neutral-900 border border-neutral-800 text-amber-400 text-xs font-mono font-semibold uppercase tracking-wider mb-3">
-            <Flame className="w-3.5 h-3.5" />
-            <span>Instagram Reels</span>
-          </div>
-
-          <h2 className="font-bebas text-4xl sm:text-6xl text-white uppercase tracking-tight">
-            Viral <span className="text-gradient">Reels Gallery</span>
-          </h2>
-
-          <p className="font-inter text-neutral-400 text-sm mt-3">
-            Click any thumbnail to watch the original Instagram Reel.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-2 mb-12">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveTab(cat)}
-              className={`px-4 py-2 rounded-full text-xs font-space font-semibold transition ${activeTab === cat
-                  ? 'bg-gradient-brand text-white'
-                  : 'bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800'
-                }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-
-          {filteredItems.map((item) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4 }}
-
-              onClick={() =>
-                window.open(item.instagramUrl, "_blank")
-              }
-
-              className="group relative aspect-[9/16] rounded-3xl overflow-hidden cursor-pointer border border-neutral-800 hover:border-orange-500 transition-all duration-500"
-            >
-
-              <img
-                src={item.thumbnail}
-                alt={item.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
-              />
-
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
-
-              <div className="absolute top-4 left-4 bg-black/70 px-3 py-1 rounded-full text-xs text-white">
-                {item.category}
-              </div>
-
-              <div className="absolute inset-0 flex items-center justify-center">
-
-                <div className="w-16 h-16 rounded-full bg-gradient-brand flex items-center justify-center">
-
-                  <Play className="text-white fill-white ml-1" />
-
-                </div>
-
-              </div>
-
-              <div className="absolute bottom-4 left-4 right-4">
-
-                <div className="flex items-center space-x-2 mb-2">
-
-                  <img
-                    src={item.creatorAvatar}
-                    className="w-8 h-8 rounded-full"
-                  />
-
-                  <span className="text-white text-xs">
-                    {item.creatorName}
-                  </span>
-
-                </div>
-
-                <h3 className="text-white font-bold mb-2">
-                  {item.title}
-                </h3>
-
-                <div className="flex gap-4 text-neutral-300 text-xs">
-
-                  <span className="flex items-center gap-1">
-                    <Eye size={14} />
-                    {item.views}
-                  </span>
-
-                  <span className="flex items-center gap-1">
-                    <Heart size={14} />
-                    {item.likes}
-                  </span>
-
-                </div>
-
-              </div>
-
-            </motion.div>
-          ))}
-
-        </div>
-
-      </div>
-    </section>
-  );
-};
+export function Gallery({ onOpenReelModal, modalOpen }: { onOpenReelModal: (item: GalleryItem) => void; modalOpen: boolean }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const offset = useRef(0);
+  const [width,setWidth] = useState(1280);
+  const [category,setCategory] = useState('All');
+  const [paused,setPaused] = useState(false);
+  const [interacting,setInteracting] = useState(false);
+  const [visible,setVisible] = useState(true);
+  const reduced = useReducedMotion();
+  const items = available.filter(item => category === 'All' || item.category === category);
+  const cardWidth = Math.min(290,Math.max(145,width * .181));
+  const pitch = cardWidth + Math.min(26, width * .022);
+  const count = Math.ceil((Math.ceil(width / pitch) + 3) / items.length) * items.length;
+  const [revision,redraw] = useState(0);
+  useEffect(() => {
+    const element = stage.current!;
+    const sizes = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const visibility = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    sizes.observe(element); visibility.observe(element);
+    return () => { sizes.disconnect(); visibility.disconnect(); };
+  }, []);
+  useEffect(() => {
+    const cards = Array.from(stage.current!.children) as HTMLButtonElement[];
+    const cycle = count * pitch;
+    let frame = 0;
+    let last = 0;
+    function paint(time: number) {
+      const moving = !paused && !reduced && !interacting && !modalOpen && visible;
+      if (last && moving) offset.current += Math.min(50,time-last) * .034;
+      last = time;
+      cards.forEach((card,i) => {
+        const delta = i*pitch - offset.current;
+        const x = ((delta % cycle + cycle) % cycle) - pitch;
+        const distance = (x + cardWidth/2 - width/2) / (width/2 + cardWidth/2);
+        card.style.transform = 'translate3d('+x+'px,'+(7+distance*distance*width*.034)+'px,0) rotate('+(distance*7)+'deg)';
+        const onscreen = x < width && x+cardWidth > 0;
+        card.tabIndex = onscreen ? 0 : -1;
+        card.setAttribute('aria-hidden', String(!onscreen));
+      });
+      if (moving) frame = requestAnimationFrame(paint);
+    }
+    paint(0);
+    return () => cancelAnimationFrame(frame);
+  }, [width,count,cardWidth,pitch,paused,reduced,interacting,modalOpen,visible,revision,category]);
+  function advance(direction: number) {offset.current += direction*pitch;redraw(n=>n+1);}
+  return <section id="gallery" aria-label="Snap Stories reel gallery" className="arc-gallery">
+    <div className="arc-stage" ref={stage} style={{height:cardWidth*16/9+width*.045+20}}
+      onPointerEnter={e=>{if(e.pointerType==='mouse')setInteracting(true)}} onPointerLeave={()=>setInteracting(false)}
+      onFocus={()=>setInteracting(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setInteracting(false)}}>
+      {Array.from({length:count},(_,i)=>{const reel=items[i%items.length];return <button key={i} className="arc-reel" style={{width:cardWidth}} aria-label={'Play '+reel.title} onClick={()=>onOpenReelModal(reel)}>
+        <img src={reel.thumbnail} alt="" decoding="async"/><span><Play size={16}/>{reel.title}</span>
+      </button>})}
+    </div>
+    <div className="arc-controls"><select value={category} aria-label="Filter reels" onChange={e=>{offset.current=0;setCategory(e.target.value)}}>{['All',...new Set(available.map(i=>i.category))].map(c=><option key={c} value={c}>{c==='All'?'All reels':c}</option>)}</select>
+    <button aria-label="Previous reel" onClick={()=>advance(-1)}><ChevronLeft/></button>
+    {!reduced && <button aria-label={paused?'Resume reel stream':'Pause reel stream'} onClick={()=>setPaused(p=>!p)}>{paused?<Play/>:<Pause/>}</button>}
+    <button aria-label="Next reel" onClick={()=>advance(1)}><ChevronRight/></button></div>
+  </section>;
+}

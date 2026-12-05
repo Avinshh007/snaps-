@@ -1,6 +1,6 @@
 import type { Booking } from '../types';
 
-const ADMIN_WHATSAPP_NUMBER = '918247432669';
+const ADMIN_WHATSAPP_NUMBER = '919876543210';
 const COMPANY_NAME = 'Snap Stories';
 const MAX_MESSAGE_LENGTH = 1500;
 
@@ -15,7 +15,7 @@ function formatValue(value: string | number | undefined | null, fallback: string
 
 /** Frontend-only WhatsApp integration. The customer must tap Send in WhatsApp. */
 export class WhatsAppService {
-  static readonly ADMIN_PHONE = '+91 82474 32669';
+  static readonly ADMIN_PHONE = '+91 98765 43210';
 
   static buildAdminMessage(booking: Booking): string {
     const location = booking.eventLocation;
@@ -40,6 +40,7 @@ export class WhatsAppService {
       `*Time:* ${formatValue(time, 'Not provided', 60)}`,
       `*Guests:* ${formatValue(booking.guestsCount, 'Not provided', 32)}`,
       '',
+      `*City:* ${formatValue(booking.city, "Not provided", 64)}`,
       `*Venue:* ${formatValue(location?.venueName, 'Selected Venue', 80)}`,
       `*Address:* ${formatValue(location?.formattedAddress, 'Selected Address', 160)}`,
       `*Google Maps:* ${formatValue(mapsUrl, 'Not provided', 250)}`,

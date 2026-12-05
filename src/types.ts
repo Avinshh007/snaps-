@@ -147,7 +147,7 @@ export interface Booking {
   balanceAmount: number;
   paymentMethod: 'Razorpay' | 'Stripe' | 'UPI' | 'Card' | 'Wallet';
   paymentStatus: 'Paid Advance' | 'Fully Paid' | 'Pending';
-  status: 'Confirmed' | 'Completed' | 'In Progress' | 'Cancelled';
+  status: 'Request prepared' | 'Confirmed' | 'Completed' | 'In Progress' | 'Cancelled';
   createdAt: string;
   deliverablesDueDate: string;
   reelDeliverableUrl?: string;

@@ -36,6 +36,7 @@ const API_KEY =
 const hasValidKey = Boolean(API_KEY) && API_KEY !== 'YOUR_API_KEY';
 
 interface EventLocationPickerProps {
+  initialCity?: string;
   location: EventLocation | null;
   onChangeLocation: (loc: EventLocation) => void;
   onConfirmLocation: () => void;
@@ -60,11 +61,13 @@ const MapRecenterHandler: React.FC<{ center: { lat: number; lng: number }; zoom:
 };
 
 export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
+  initialCity = "",
   location,
   onChangeLocation,
   onConfirmLocation,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialCity);
+  const [coordinates,setCoordinates] = useState('');
   const [isLocating, setIsLocating] = useState(false);
   const [isUpdatingAddress, setIsUpdatingAddress] = useState(false);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
@@ -93,8 +96,8 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
     let venueName = 'Selected Event Location';
     let formattedAddress = `Coordinates: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
     let placeId = `pin-${Date.now()}`;
-    let city = 'Hyderabad';
-    let state = 'Telangana';
+    let city = initialCity;
+    let state = '';
     let country = 'India';
     let postalCode = '';
 
@@ -143,8 +146,8 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
         formattedAddress = data.display_name;
         const addr = data.address || {};
         venueName = addr.amenity || addr.building || addr.road || data.display_name.split(',')[0];
-        city = addr.city || addr.town || addr.village || addr.county || 'Hyderabad';
-        state = addr.state || 'Telangana';
+        city = addr.city || addr.town || addr.village || addr.county || initialCity;
+        state = addr.state || '';
         country = addr.country || 'India';
         postalCode = addr.postcode || '';
         placeId = `osm-${data.place_id || Date.now()}`;
@@ -222,17 +225,6 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
-
-  // Requirement 1: Auto-request location permission as soon as the Location step opens
-  const autoTriggered = useRef(false);
-  useEffect(() => {
-    if (!autoTriggered.current) {
-      autoTriggered.current = true;
-      if (!location || !location.latitude || !location.longitude) {
-        requestCurrentGPSLocation();
-      }
-    }
-  }, []);
 
   // Search Autocomplete Handler (Google Places / Nominatim Fallback)
   useEffect(() => {
@@ -517,7 +509,7 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
         <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-2">
           <div className="flex items-center space-x-2 text-xs text-neutral-300">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="font-semibold text-white">Unable to detect your location. Please choose your location manually.</span>
+            <span className="font-semibold text-white">{locationError}</span>
           </div>
           <p className="text-[11px] text-neutral-400 font-inter">
             Use the search box below or drag the pin on the map to mark your venue location.
@@ -548,7 +540,7 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
         </button>
 
         {/* Manual Pin Selector */}
-        <button
+        {hasValidKey && <button aria-label="Select map pin"
           type="button"
           onClick={() => {
             const mapsUrl = `https://www.google.com/maps?q=${markerPos.lat},${markerPos.lng}`;
@@ -570,7 +562,7 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
           <span className="font-space font-bold text-xs text-neutral-200 uppercase tracking-wider hidden sm:inline">
             Drag Map Pin
           </span>
-        </button>
+        </button>}
       </div>
 
       {/* 4. Google Places Autocomplete Search Box */}
@@ -656,7 +648,7 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
             </div>
 
             <div className="z-10 space-y-1">
-              <h4 className="font-space font-bold text-sm text-white">Interactive Pin Selected</h4>
+              <h4 className="font-space font-bold text-sm text-white">{location ? 'Selected venue' : 'Choose your venue'}</h4>
               <p className="text-xs text-neutral-400 font-mono">
                 Lat: <span className="text-amber-400 font-bold">{markerPos.lat.toFixed(6)}</span> | Lng:{' '}
                 <span className="text-amber-400 font-bold">{markerPos.lng.toFixed(6)}</span>
@@ -675,6 +667,19 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
         </div>
       </div>
 
+      {!hasValidKey && <div className="space-y-2">
+        <label htmlFor="venue-coordinates">Venue coordinates</label>
+        <input id="venue-coordinates" className="block w-full p-3 rounded-xl bg-neutral-900" placeholder="Latitude, longitude" value={coordinates} onChange={e=>setCoordinates(e.target.value)}/>
+        <button type="button" className="pill" onClick={()=>{
+          const values=coordinates.split(',').map(v=>v.trim());
+          const [lat,lng]=values.map(Number);
+          if(values.length!==2 || values.some(v=>!v) || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180){
+            setLocationError('Enter valid latitude and longitude, separated by a comma.');return;
+          }
+          setLocationError(null);setMarkerPos({lat,lng});
+          onChangeLocation({venueName:'Event venue',formattedAddress:coordinates,latitude:lat,longitude:lng,city:initialCity,googleMapsUrl:'https://www.google.com/maps?q='+lat+','+lng,confirmed:false});
+        }}>Use coordinates</button>
+      </div>}
       {/* 6. Location Confirmation Card */}
       {location && (
         <motion.div

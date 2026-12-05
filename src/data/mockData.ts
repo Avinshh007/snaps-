@@ -594,7 +594,7 @@ export const FAQS: FAQItem[] = [
     id: 'faq-5',
     category: 'Payments',
     question: 'How does payment work?',
-    answer: 'You pay a small 25% advance online via Razorpay, Stripe, UPI, or Cards to instantly lock down the creator for your chosen date and slot. The remaining balance is paid directly after creator arrival on event day.'
+    answer: 'The booking form prepares a WhatsApp request. Our team will confirm availability and share payment details for the 25% advance. The remaining balance is due after the creator arrives.'
   }
 ];
 
@@ -624,3 +624,24 @@ export const INITIAL_BOOKINGS: Booking[] = [
     deliverablesDueDate: '2026-07-26'
   }
 ];
+
+export const BASE_PRICES: Record<EventCategory, number> = {
+    Wedding: 19999,
+    Engagement: 12999,
+    Reception: 17999,
+    Haldi: 14999,
+    Mehendi: 14999,
+    Birthday: 11999,
+    'Birthday Celebration': 11999,
+    Anniversary: 12999,
+    'Car shoot': 9999,
+    'Baby Shower': 11999,
+    Housewarming: 10999,
+    'Corporate Event': 15999,
+    'Product Shoot': 16999,
+    'Fashion Shoot': 14999,
+    'College Event': 11999,
+    Sangeet: 14999,
+    'Pre-Wedding Shoot': 16999,
+    Other: 9999,
+  };

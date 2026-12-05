@@ -29,7 +29,7 @@ export const TestimonialCard: React.FC<TestimonialCardProps> = ({
   onClick,
 }) => {
   return (
-    <motion.div
+    <motion.button type="button" aria-label={"Read review from "+testimonial.clientName}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-50px' }}
@@ -98,6 +98,6 @@ export const TestimonialCard: React.FC<TestimonialCardProps> = ({
           <span>View Story</span>
         </span>
       </div>
-    </motion.div>
+    </motion.button>
   );
 };

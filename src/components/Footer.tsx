@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from '../context/ThemeContext';
 import { Logo } from './Logo';
 import { Instagram, Youtube, Facebook, MessageCircle, ArrowUpRight, Heart } from 'lucide-react';
 
@@ -8,8 +9,9 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => {
+  const {theme,toggleTheme} = useTheme();
   return (
-    <footer className="bg-[#0a0a0a] border-t border-neutral-900 pt-20 pb-12 relative overflow-hidden">
+    <footer id="contact" className="bg-[#0a0a0a] border-t border-neutral-900 pt-20 pb-12 relative overflow-hidden">
       {/* Background Orbs */}
       <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#FF3B00]/10 rounded-full blur-[150px] pointer-events-none" />
 
@@ -23,7 +25,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
             </p>
             <div className="flex items-center space-x-3 pt-2">
               <a
-                href="https://instagram.com"
+                aria-label="Snap Stories on Instagram" href="https://www.instagram.com/snaps._.stories/"
                 target="_blank"
                 rel="noreferrer"
                 className="p-2.5 rounded-full bg-neutral-900 hover:bg-gradient-brand text-neutral-300 hover:text-white transition"
@@ -31,29 +33,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
                 <Instagram className="w-4 h-4" />
               </a>
               <a
-                href="https://wa.me/919876543210"
+                aria-label="WhatsApp Snap Stories" href="https://wa.me/919876543210"
                 target="_blank"
                 rel="noreferrer"
                 className="p-2.5 rounded-full bg-neutral-900 hover:bg-emerald-600 text-neutral-300 hover:text-white transition"
               >
                 <MessageCircle className="w-4 h-4" />
               </a>
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noreferrer"
-                className="p-2.5 rounded-full bg-neutral-900 hover:bg-red-600 text-neutral-300 hover:text-white transition"
-              >
-                <Youtube className="w-4 h-4" />
-              </a>
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noreferrer"
-                className="p-2.5 rounded-full bg-neutral-900 hover:bg-blue-600 text-neutral-300 hover:text-white transition"
-              >
-                <Facebook className="w-4 h-4" />
-              </a>
+
             </div>
           </div>
 
@@ -101,8 +88,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
             </h4>
             <div className="text-xs text-neutral-400 space-y-2 font-inter">
               <p>📍 KAKINADA</p>
-              <p>✉️ bhargav@snapstories.in</p>
-              <p>📞 +91 9876543210 (24x7 Support)</p>
+              <p>✉️ <a href="mailto:bhargav@snapstories.in">bhargav@snapstories.in</a></p>
+              <p>📞 <a href="tel:+919876543210">+91 98765 43210</a></p>
             </div>
             <button
               onClick={onOpenBooking}
@@ -118,14 +105,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-500 font-mono">
           <p>© 2026 SNAP STORIES INC. All Rights Reserved.</p>
           <div className="flex items-center space-x-6 mt-4 sm:mt-0">
-            <a href="#terms" className="hover:text-neutral-300">Terms of Service</a>
-            <a href="#privacy" className="hover:text-neutral-300">Privacy Policy</a>
+
             <span className="flex items-center text-amber-500">
               Made with <Heart className="w-3 h-3 mx-1 fill-amber-500" /> for India
             </span>
           </div>
         </div>
       </div>
+      <div className="text-center"><button onClick={toggleTheme} className="pill">{theme === "dark" ? "Light theme" : "Dark theme"}</button></div>
+      <div className="brand-end" aria-hidden="true">SNAP STORIES</div>
     </footer>
   );
 };
