@@ -34,11 +34,13 @@ export function mountCamera(canvas: HTMLCanvasElement) {
     }
     scene.environment = environment.texture;
     scene.environmentIntensity = 0.78;
-    const key = new T.DirectionalLight(0xfff3df, 2.3);
+    const key = new T.DirectionalLight(0xfff5e8, 2.3);
     key.position.set(-3, 5, 6);
-    const rim = new T.DirectionalLight(0xfa6f00, 4.5);
-    rim.position.set(4, 2, -2);
-    scene.add(key, rim);
+    const orangeRim = new T.DirectionalLight(0xff5a12, 3.3);
+    orangeRim.position.set(-4, 1, -2);
+    const goldRim = new T.DirectionalLight(0xffc22e, 3.5);
+    goldRim.position.set(4, 2, -2);
+    scene.add(key, orangeRim, goldRim);
     model = createCamera(compact);
     scene.add(model.root);
     let width = 0,

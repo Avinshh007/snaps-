@@ -32,11 +32,11 @@ export const Loader: React.FC<LoaderProps> = ({ onComplete }) => {
         className="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center overflow-hidden"
       >
         {/* Background atmospheric ambient glows */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#FF3B00]/15 rounded-full blur-[140px] pointer-events-none animate-pulse-slow" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[var(--brand-red)]/15 rounded-full blur-[140px] pointer-events-none animate-pulse-slow" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-[#FFB000]/10 rounded-full blur-[100px] pointer-events-none" />
 
         {/* Lightning strike background flash effect */}
-        <div className="absolute inset-0 pointer-events-none opacity-20 bg-gradient-radial from-[#FF3B00]/40 via-transparent to-transparent animate-lightning" />
+        <div className="absolute inset-0 pointer-events-none opacity-20 bg-gradient-radial from-[var(--brand-red)]/40 via-transparent to-transparent animate-lightning" />
 
         {/* Logo Container */}
         <motion.div
@@ -50,7 +50,7 @@ export const Loader: React.FC<LoaderProps> = ({ onComplete }) => {
           {/* Loading Progress Bar */}
           <div className="w-64 h-[2px] bg-neutral-900 rounded-full mt-10 overflow-hidden relative">
             <motion.div
-              className="h-full bg-gradient-brand shadow-[0_0_12px_#FF3B00]"
+              className="h-full bg-gradient-brand shadow-[0_0_12px_var(--brand-orange)]"
               style={{ width: `${progress}%` }}
               transition={{ ease: 'linear' }}
             />

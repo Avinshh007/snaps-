@@ -634,14 +634,14 @@ export const EventLocationPicker: React.FC<EventLocationPickerProps> = ({
                 onDragEnd={handleMarkerDragEnd}
                 title={location?.venueName || 'Shoot Location'}
               >
-                <Pin background="#FF3B00" glyphColor="#FFFFFF" borderColor="#FFA800" />
+                <Pin background="var(--brand-red)" glyphColor="var(--brand-white)" borderColor="var(--brand-yellow)" />
               </AdvancedMarker>
             </Map>
           </APIProvider>
         ) : (
           /* Interactive Fallback Map Visualizer when API Key is pending */
           <div className="w-full h-full relative bg-neutral-950 flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <div className="absolute inset-0 bg-[radial-gradient(#ff3b00_1px,transparent_1px)] [background-size:18px_18px] opacity-25" />
+            <div className="absolute inset-0 bg-[radial-gradient(var(--brand-orange)_1px,transparent_1px)] [background-size:18px_18px] opacity-25" />
 
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500 flex items-center justify-center text-amber-400 z-10 shadow-lg">
               <MapPin className="w-6 h-6 animate-bounce" />

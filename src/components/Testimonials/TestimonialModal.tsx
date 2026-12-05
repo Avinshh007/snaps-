@@ -62,7 +62,7 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
 
         {/* Floating Light Ambient Glow Effects behind modal */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-[#FF3B00]/20 rounded-full blur-[140px] animate-pulse-slow" />
+          <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-[var(--brand-red)]/20 rounded-full blur-[140px] animate-pulse-slow" />
           <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-[#FFB000]/15 rounded-full blur-[140px]" />
           
           {/* Subtle floating sparkle particles */}

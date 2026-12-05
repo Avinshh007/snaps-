@@ -28,15 +28,15 @@ export function createCamera(compact: boolean) {
     materials.push(m);
     return m;
   }
-  const enamel = finish(0x28292b, 0.7, 0.34);
-  const alloy = finish(0x45474a, 0.85, 0.3);
-  const chrome = finish(0xb8b9ba, 0.93, 0.22);
+  const enamel = finish(0x181716, 0.72, 0.34);
+  const alloy = finish(0x51483d, 0.86, 0.3);
+  const chrome = finish(0xc2b8a5, 0.93, 0.22);
   const rubber = finish(0x282726, 0.06, 0.82);
   const black = finish(0x101114, 0.34, 0.46);
-  const brass = finish(0xcf9951, 0.81, 0.32);
-  const board = finish(0x204a3f, 0.39, 0.5);
+  const brass = finish(0xd29b35, 0.81, 0.32);
+  const board = finish(0x342417, 0.39, 0.5);
   const coating = new T.MeshPhysicalMaterial({
-    color: 0x253947,
+    color: 0x4a3020,
     metalness: 0.74,
     roughness: 0.085,
     clearcoat: 1,

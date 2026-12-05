@@ -236,11 +236,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = () => {
       case 'booking':
         return <CheckCircle2 className="w-4 h-4 text-amber-400" />;
       case 'deliverable':
-        return <Video className="w-4 h-4 text-purple-400" />;
+        return <Video className="w-4 h-4 text-amber-400" />;
       case 'shoot':
         return <Clock className="w-4 h-4 text-orange-400" />;
       default:
-        return <Zap className="w-4 h-4 text-blue-400" />;
+        return <Zap className="w-4 h-4 text-orange-400" />;
     }
   };
 
@@ -418,11 +418,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = () => {
 
           <button
             onClick={() => triggerManualSimulation('deliverable')}
-            className="p-2.5 rounded-xl bg-neutral-900 border border-purple-500/30 hover:border-purple-500 hover:bg-purple-500/10 transition text-left space-y-1"
+            className="p-2.5 rounded-xl bg-neutral-900 border border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10 transition text-left space-y-1"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono text-purple-400 font-bold uppercase">reel:delivered</span>
-              <Video className="w-3 h-3 text-purple-400" />
+              <span className="text-[10px] font-mono text-amber-400 font-bold uppercase">reel:delivered</span>
+              <Video className="w-3 h-3 text-amber-400" />
             </div>
             <div className="text-xs text-white font-medium">Deliver 4K Reel Link</div>
           </button>
@@ -500,7 +500,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = () => {
                         : notif.type === 'booking'
                         ? 'bg-amber-500/20 border border-amber-500/40'
                         : notif.type === 'deliverable'
-                        ? 'bg-purple-500/20 border border-purple-500/40'
+                        ? 'bg-amber-500/20 border border-amber-500/40'
                         : 'bg-orange-500/20 border border-orange-500/40'
                     }`}
                   >
@@ -552,7 +552,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[11px] font-mono hover:bg-purple-500/30 flex items-center space-x-1"
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-mono hover:bg-amber-500/30 flex items-center space-x-1"
                     >
                       <span>Download 4K</span>
                       <ExternalLink className="w-3 h-3" />

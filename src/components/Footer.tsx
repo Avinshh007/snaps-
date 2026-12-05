@@ -13,7 +13,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
   return (
     <footer id="contact" className="bg-[#0a0a0a] border-t border-neutral-900 pt-20 pb-12 relative overflow-hidden">
       {/* Background Orbs */}
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#FF3B00]/10 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[var(--brand-red)]/10 rounded-full blur-[150px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-16 border-b border-neutral-900">

@@ -230,7 +230,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
           {/* Progress Bar Indicator */}
           <div className="w-full h-1 bg-neutral-900">
             <div
-              className="h-full bg-gradient-brand transition-all duration-300 shadow-[0_0_10px_#FF3B00]"
+              className="h-full bg-gradient-brand transition-all duration-300 shadow-[0_0_10px_var(--brand-orange)]"
               style={{ width: `${(step / 6) * 100}%` }}
             />
           </div>

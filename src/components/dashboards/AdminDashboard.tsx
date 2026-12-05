@@ -516,13 +516,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ bookings, onClos
                                     style={{ width: '100%', height: '100%' }}
                                   >
                                     <AdvancedMarker position={{ lat, lng }} title={loc?.venueName || b.customerName}>
-                                      <Pin background="#FF3B00" glyphColor="#FFFFFF" borderColor="#FFA800" />
+                                      <Pin background="var(--brand-red)" glyphColor="var(--brand-white)" borderColor="var(--brand-yellow)" />
                                     </AdvancedMarker>
                                   </Map>
                                 </APIProvider>
                               ) : (
                                 <div className="w-full h-full relative bg-neutral-950 flex flex-col items-center justify-center p-4 text-center space-y-2">
-                                  <div className="absolute inset-0 bg-[radial-gradient(#ff3b00_1px,transparent_1px)] [background-size:16px_16px] opacity-25" />
+                                  <div className="absolute inset-0 bg-[radial-gradient(var(--brand-orange)_1px,transparent_1px)] [background-size:16px_16px] opacity-25" />
                                   <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500 flex items-center justify-center text-amber-400 z-10 shadow-lg">
                                     <MapPin className="w-5 h-5 animate-bounce" />
                                   </div>
