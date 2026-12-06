@@ -6,6 +6,7 @@ import { EventLocationPicker } from './EventLocationPicker';
 import { hasLocationCoordinates } from '../services/venueLocation';
 import { WhatsAppService } from '../services/whatsappService';
 import { generateBookingId } from '../services/invoiceService';
+import { earliestBookingDate, isFutureBookingDate } from '../services/bookingDate';
 import {
   X,
   CheckCircle2,
@@ -38,12 +39,6 @@ interface BookingSystemProps {
   preselectedCity?: string;
 }
 
-function localDate(offset = 0) {
-  const day = new Date();
-  day.setDate(day.getDate() + offset);
-  return [day.getFullYear(), String(day.getMonth()+1).padStart(2,'0'), String(day.getDate()).padStart(2,'0')].join('-');
-}
-
 export const BookingSystem: React.FC<BookingSystemProps> = ({
   isOpen,
   onClose,
@@ -66,15 +61,15 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   // Form states
   const [eventType, setEventType] = useState<EventCategory>(preselectedCategory || 'Wedding');
   const [duration, setDuration] = useState<string>('4 Hours Express');
-  const [date, setDate] = useState<string>(preselectedDate || localDate());
+  const [date, setDate] = useState<string>(() => isFutureBookingDate(preselectedDate) ? preselectedDate : "");
   const [timeSlot, setTimeSlot] = useState<TimeSlotId>(preselectedSlot);
 
   useEffect(() => {
     if (isOpen) {
       if (preselectedCategory) { setEventType(preselectedCategory); setStep(1); setDuration(preselectedPackage || "4 Hours Express"); }
       if (preselectedCity) {setCity(preselectedCity); setEventLocation(null);}
-      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setDate(localDate());setTermsAccepted(false);}
-      if (preselectedDate) setDate(preselectedDate);
+      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setTermsAccepted(false);}
+      setDate(isFutureBookingDate(preselectedDate) ? preselectedDate : "");
       setValidationError(null);
     }
   }, [isOpen, preselectedCategory, preselectedPackage, preselectedCity, preselectedDate]);
@@ -104,7 +99,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const handleNextStep = () => {
     setValidationError(null);
 
-    if (step === 2 && (!date || date < localDate())) {setValidationError("Choose today or a future date.");return;}
+    if (step === 2 && !isFutureBookingDate(date)) {setValidationError("Choose a date from tomorrow onward.");return;}
     if (step === 3 && (!customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {setValidationError("Enter your name, a valid mobile number and a valid email if supplied.");return;}
     if (step === 3 && !termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');return;}
 
@@ -145,7 +140,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
       return;
     }
 
-    if (!date || date < localDate()) {setStep(2);setValidationError("Choose today or a future date.");return;}
+    if (!isFutureBookingDate(date)) {setStep(2);setValidationError("Choose a date from tomorrow onward.");return;}
     const slotObj = TIME_SLOTS.find((s) => s.id === timeSlot);
     const slotLabel = slotObj?.label || 'Evening Prime';
     const timeRange = slotObj?.timeRange || '4:00 PM - 8:00 PM';
@@ -322,36 +317,22 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   </p>
                 </div>
 
-                {/* Date Picker */}
-                <div className="bg-neutral-900/80 border border-neutral-800 p-5 rounded-3xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono uppercase text-amber-400 font-bold">
-                      Event date
-                    </span>
-                    <input
-                      type="date" aria-label="Event date" min={localDate()}
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className="bg-black border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-amber-400 font-mono focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2">
-                    {Array.from({length:6}, (_,i)=>localDate(i)).map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setDate(d)}
-                        className={`p-2.5 rounded-2xl border text-center transition ${date === d
-                          ? 'bg-gradient-brand text-white border-amber-400 font-bold shadow-[0_0_15px_rgba(255,59,0,0.4)]'
-                          : 'bg-black/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
-                          }`}
-                      >
-                        <div className="text-xs font-bold">{d.slice(8)}</div>
-                        <div className="text-[10px] text-neutral-400 uppercase">{d.slice(5, 7)} / {d.slice(0,4)}</div>
-                      </button>
-                    ))}
-                  </div>
+                <div className="space-y-2">
+                  <label htmlFor="booking-event-date" className="block text-xs font-mono uppercase text-amber-400 font-bold">
+                    Event date
+                  </label>
+                  <input
+                    id="booking-event-date" type="date" min={earliestBookingDate()} required
+                    aria-describedby="booking-event-date-help" value={date}
+                    onChange={event => {
+                      setDate(event.target.value);
+                      setValidationError(null);
+                    }}
+                    className="block w-full min-w-0 rounded-xl border border-neutral-700 bg-black px-3 py-3 text-base text-white [color-scheme:dark]"
+                  />
+                  <p id="booking-event-date-help" className="text-xs text-neutral-400">
+                    Bookings start tomorrow.
+                  </p>
                 </div>
 
                 {/* Time Slot Picker */}
@@ -704,7 +685,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  disabled={(step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed))}
+                  disabled={(step === 2 && !isFutureBookingDate(date)) || (step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed))}
                   className="px-6 py-2.5 rounded-full bg-gradient-brand text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-2"
                 >
                   <span>Continue</span>
