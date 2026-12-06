@@ -197,10 +197,10 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative w-full max-w-3xl bg-[#121212] border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl z-10 my-auto text-white flex flex-col max-h-[92vh]"
+          className="booking-dialog-panel relative w-full max-w-3xl bg-[#121212] border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl z-10 my-auto text-white flex flex-col"
         >
           {/* Header */}
-          <div className="p-5 border-b border-neutral-800 flex items-center justify-between bg-neutral-900/80">
+          <div className="p-5 shrink-0 border-b border-neutral-800 flex items-center justify-between bg-neutral-900/80">
             <div className="flex items-center space-x-2.5">
               <span className="bg-gradient-brand text-white text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                 Step {step} of 6
@@ -224,7 +224,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
           </div>
 
           {/* Progress Bar Indicator */}
-          <div className="w-full h-1 bg-neutral-900">
+          <div className="w-full h-1 shrink-0 bg-neutral-900">
             <div
               className="h-full bg-gradient-brand transition-all duration-300 shadow-[0_0_10px_var(--brand-orange)]"
               style={{ width: `${(step / 6) * 100}%` }}
@@ -232,7 +232,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
           </div>
 
           {/* Body Scrollable Area */}
-          <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
+          <div className="p-5 sm:p-6 min-h-0 overflow-y-auto overscroll-contain flex-1 space-y-6">
             {/* Validation Banner */}
             {validationError && (
               <div role="alert" className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/40 text-red-400 text-xs font-mono flex items-center space-x-2">
@@ -670,12 +670,12 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 
           {/* Bottom Navigation Buttons (Steps 1 to 5) */}
           {step < 6 && (
-            <div className="p-5 border-t border-neutral-800 bg-neutral-900/80 flex items-center justify-between">
+            <div className="booking-dialog-footer shrink-0 border-t border-neutral-800 bg-neutral-900 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleBackStep}
                 disabled={step === 1}
-                className="px-5 py-2.5 rounded-full border border-neutral-700 text-xs font-semibold text-neutral-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-1"
+                className="min-h-11 px-5 py-2.5 rounded-full border border-neutral-700 text-xs font-semibold text-neutral-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -686,7 +686,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   type="button"
                   onClick={handleNextStep}
                   disabled={(step === 2 && !isFutureBookingDate(date)) || (step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed))}
-                  className="px-6 py-2.5 rounded-full bg-gradient-brand text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-2"
+                  className="min-h-11 px-6 py-2.5 rounded-full bg-gradient-brand text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-2"
                 >
                   <span>Continue</span>
                   <ArrowRight className="w-4 h-4" />

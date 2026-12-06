@@ -243,7 +243,7 @@ export function EventLocationPicker({
     const start = point ?? defaultCenter;
     setPinStart({ point: start, zoom: point ? 16 : 11 });
     setMapCenter(start);
-    setPinDraft(point);
+    setPinDraft(location?.confirmed ? point : null);
     setPinMessage('');
     setPinOpen(true);
     if (!point) centerOnCurrentLocation();
@@ -252,15 +252,10 @@ export function EventLocationPicker({
   function pickDraft(p: Point) {
     if (!validPoint(p)) return;
     pinRequest.current++;
-    setPinDraft(p);
-    setPinMessage('Pin placed. Drag it to adjust, or choose Use this pin.');
-  }
-
-  function useDraftPin() {
-    if (!pinDraft) return;
     cancelLocationLookup();
-    selectPoint(pinDraft, 'Dropped venue pin', `Coordinates: ${pinDraft.lat.toFixed(6)}, ${pinDraft.lng.toFixed(6)}`, undefined, true);
-    closePinPicker();
+    setPinDraft(p);
+    selectPoint(p, 'Dropped venue pin', `Coordinates: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, undefined, true);
+    setPinMessage('Venue selected. Tap Continue below, or move the pin to adjust.');
   }
 
   return <div className="space-y-4">
@@ -269,7 +264,7 @@ export function EventLocationPicker({
       <MapPin size={16} /> {pinOpen ? 'Close map' : 'Drop a pin'}
     </button>
     {pinOpen && <section id="venue-pin-picker" aria-label="Choose a venue pin" className="space-y-3 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3">
-      <p className="text-sm text-white">Tap the venue on the map, or drag the pin to move it. Your current location only sets the starting view.</p>
+      <p className="text-sm text-white">Tap the venue on the map or drag the pin, then tap Continue. GPS only sets the starting view.</p>
       <div className="relative h-[min(45dvh,22rem)] min-h-48 overflow-hidden rounded-xl border border-neutral-700">
         {hasMapKey && !mapError ? (
           <APIProvider apiKey={API_KEY} onError={() => setMapError(true)}>
@@ -300,7 +295,6 @@ export function EventLocationPicker({
           <Navigation size={16} /> Center near me
         </button>
         <button type="button" className="pill" onClick={() => pickDraft(mapCenter)}>Place pin at center</button>
-        <button type="button" className="pill primary" onClick={useDraftPin} disabled={!pinDraft}>Use this pin</button>
       </div>
     </section>}
     <div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
@@ -347,6 +341,7 @@ export function EventLocationPicker({
           {results.map(result => <li key={result.id}>
             <button type="button" onClick={() => {
               cancelLocationLookup();
+              closePinPicker();
               setResults([]);
               selectPoint(result, result.name, result.address);
             }} className="w-full rounded-xl border border-neutral-700 bg-black p-3 text-left text-sm text-white">{result.address}</button>
