@@ -32,8 +32,8 @@ export type EventCategory =
 export interface EventLocation {
   venueName?: string;
   formattedAddress: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   placeId?: string;
   googleMapsUrl: string;
   confirmed: boolean;

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { EventCategory, TimeSlotId, Booking, EventLocation } from '../types';
 import { BASE_PRICES, PACKAGE_PRESETS, EVENT_CATEGORIES, TIME_SLOTS } from '../data/mockData';
 import { EventLocationPicker } from './EventLocationPicker';
+import { hasLocationCoordinates } from '../services/venueLocation';
 import { WhatsAppService } from '../services/whatsappService';
 import { generateBookingId } from '../services/invoiceService';
 import {
@@ -108,8 +109,8 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
     if (step === 3 && !termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');return;}
 
     if (step === 4) {
-      if (!eventLocation || !Number.isFinite(eventLocation.latitude) || !Number.isFinite(eventLocation.longitude)) {
-        setValidationError('Please select your event location using GPS or Search.');
+      if (!eventLocation?.formattedAddress.trim()) {
+        setValidationError('Enter your venue address or select a location.');
         return;
       }
       if (!eventLocation.confirmed) {
@@ -138,7 +139,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
       return;
     }
 
-    if (!eventLocation || !eventLocation.confirmed) {
+    if (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed) {
       setValidationError('Please select and confirm your shoot location before submitting.');
       setStep(4);
       return;
@@ -497,7 +498,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     Where is your event? *
                   </h3>
                   <p className="text-xs text-neutral-400 font-inter">
-                    Provide the exact venue location so your assigned cinematographer can navigate seamlessly.
+                    Enter your venue address, or use search, GPS or a map pin to help find it.
                   </p>
                 </div>
 
@@ -562,16 +563,16 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <p>{[customerEmail,guestsCount,additionalNotes].filter(Boolean).join(" ? ")}</p>
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-400 font-mono text-[10px] uppercase">📍 Shoot Location:</span>
-                        {eventLocation.verified && (
+                        {hasLocationCoordinates(eventLocation) && (
                           <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/40">
-                            ✔ VERIFIED GPS LOCATION
+                            ✔ LOCATION PIN INCLUDED
                           </span>
                         )}
                       </div>
                       <div className="font-bold text-white text-sm">{eventLocation.venueName || 'Selected Venue'}</div>
-                      <div className="text-neutral-300 text-xs font-inter">{eventLocation.formattedAddress}</div>
+                      <div className="break-words text-neutral-300 text-xs font-inter">{eventLocation.formattedAddress}</div>
                       <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-amber-400 gap-2 pt-1 border-t border-neutral-800/80">
-                        <span>Lat: {eventLocation.latitude.toFixed(6)}, Lng: {eventLocation.longitude.toFixed(6)}</span>
+                        {hasLocationCoordinates(eventLocation) && <span>Lat: {eventLocation.latitude.toFixed(6)}, Lng: {eventLocation.longitude.toFixed(6)}</span>}
                         <a
                           href={eventLocation.googleMapsUrl}
                           target="_blank"
@@ -703,7 +704,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  disabled={(step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation || !eventLocation.confirmed))}
+                  disabled={(step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed))}
                   className="px-6 py-2.5 rounded-full bg-gradient-brand text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-2"
                 >
                   <span>Continue</span>

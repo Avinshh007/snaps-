@@ -1,3 +1,4 @@
+import { hasLocationCoordinates } from './venueLocation';
 import type { Booking } from '../types';
 
 const ADMIN_WHATSAPP_NUMBER = '918247432669';
@@ -20,7 +21,7 @@ export class WhatsAppService {
   static buildAdminMessage(booking: Booking): string {
     const location = booking.eventLocation;
     const mapsUrl = location?.googleMapsUrl || (
-      location && Number.isFinite(location.latitude) && Number.isFinite(location.longitude)
+      hasLocationCoordinates(location)
         ? `https://maps.google.com/?q=${location.latitude},${location.longitude}`
         : 'Not provided'
     );
@@ -43,7 +44,7 @@ export class WhatsAppService {
       `*City:* ${formatValue(booking.city, "Not provided", 64)}`,
       `*Venue:* ${formatValue(location?.venueName, 'Selected Venue', 80)}`,
       `*Address:* ${formatValue(location?.formattedAddress, 'Selected Address', 160)}`,
-      `*Google Maps:* ${formatValue(mapsUrl, 'Not provided', 250)}`,
+      `*Google Maps:* ${mapsUrl.length <= 250 ? mapsUrl : 'Search the venue address above'}`,
     ];
 
     const termsSection = [
