@@ -571,7 +571,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 
 
                 <p className="text-[11px] text-neutral-400 text-center font-inter">
-                  Clicking "Open WhatsApp" opens WhatsApp with your booking details ready to send to our team.
+                  Continue opens WhatsApp with your booking details filled in. Tap Send in WhatsApp to submit your request.
                 </p>
               </div>
             )}
@@ -698,7 +698,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   className="px-6 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:bg-emerald-500 transition flex items-center space-x-2"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Open WhatsApp</span>
+                  <span>Continue</span>
                 </button>
               )}
             </div>
