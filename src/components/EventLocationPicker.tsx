@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { APIProvider, Map, AdvancedMarker, Marker, Pin, useMap } from '@vis.gl/react-google-maps';
 import { AlertCircle, CheckCircle2, ExternalLink, MapPin, Navigation, Search } from 'lucide-react';
 import type { EventLocation } from '../types';
@@ -9,6 +9,7 @@ const API_KEY = process.env.GOOGLE_MAPS_PLATFORM_KEY ||
 const MAP_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '';
 const hasMapKey = Boolean(API_KEY && API_KEY !== 'YOUR_API_KEY');
 const defaultCenter = { lat: 17.4325, lng: 78.4071 };
+const VenuePinMap = lazy(() => import('./VenuePinMap'));
 
 type Point = { lat: number; lng: number };
 type VenueResult = Point & { id: string; name: string; address: string };
@@ -20,14 +21,14 @@ interface EventLocationPickerProps {
   onConfirmLocation: () => void;
 }
 
-function MapRecenter({ point }: { point: Point | null }) {
+function MapRecenter({ point, zoom }: { point: Point; zoom: number }) {
   const map = useMap();
   useEffect(() => {
     if (map && point) {
       map.panTo(point);
-      map.setZoom(17);
+      map.setZoom(zoom);
     }
-  }, [map, point?.lat, point?.lng]);
+  }, [map, point.lat, point.lng, zoom]);
   return null;
 }
 
@@ -89,6 +90,12 @@ export function EventLocationPicker({
   const [locating, setLocating] = useState(false);
   const [gpsMessage, setGpsMessage] = useState('');
   const [mapError, setMapError] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinStart, setPinStart] = useState({ point: defaultCenter, zoom: 11 });
+  const [mapCenter, setMapCenter] = useState<Point>(defaultCenter);
+  const [pinDraft, setPinDraft] = useState<Point | null>(null);
+  const [pinMessage, setPinMessage] = useState('');
+  const pinRequest = useRef(0);
   const selectionVersion = useRef(0);
   const searchController = useRef<AbortController | null>(null);
   const reverseController = useRef<AbortController | null>(null);
@@ -97,6 +104,7 @@ export function EventLocationPicker({
 
   useEffect(() => () => {
     selectionVersion.current++;
+    pinRequest.current++;
     const pendingSearch = searchController.current;
     searchController.current = null;
     pendingSearch?.abort();
@@ -110,11 +118,11 @@ export function EventLocationPicker({
     setGpsMessage('');
   }
 
-  function selectPoint(point: Point, venueName: string, formattedAddress: string, accuracy?: number) {
+  function selectPoint(point: Point, venueName: string, formattedAddress: string, accuracy?: number, confirmed = false) {
     onChangeLocation({
       venueName, formattedAddress, latitude: point.lat, longitude: point.lng,
       googleMapsUrl: venueMapUrl(`${point.lat},${point.lng}`), city: initialCity,
-      confirmed: false, accuracy,
+      confirmed, accuracy,
     });
   }
 
@@ -146,6 +154,7 @@ export function EventLocationPicker({
     const formattedAddress = address.trim().replace(/\s+/g, ' ');
     if (!formattedAddress) return;
     cancelLocationLookup();
+    closePinPicker();
     onChangeLocation({
       formattedAddress, googleMapsUrl: venueMapUrl(formattedAddress), confirmed: true,
     });
@@ -200,7 +209,100 @@ export function EventLocationPicker({
     selectPoint(p, 'Map pin', `Coordinates: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`);
   }
 
+  function closePinPicker() {
+    pinRequest.current++;
+    setPinOpen(false);
+  }
+
+  function centerOnCurrentLocation() {
+    const request = ++pinRequest.current;
+    if (!navigator.geolocation) {
+      setPinMessage('GPS is unavailable. You can move the map to your venue.');
+      return;
+    }
+    setPinMessage('Finding your current location…');
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (request !== pinRequest.current) return;
+      const start = { lat: coords.latitude, lng: coords.longitude };
+      if (!validPoint(start)) {
+        setPinMessage('GPS couldn’t find your location. You can move the map to your venue.');
+        return;
+      }
+      setPinStart({ point: start, zoom: 16 });
+      setMapCenter(start);
+      setPinMessage('Map centered near you. Move to the venue, then tap or drop the pin.');
+    }, () => {
+      if (request === pinRequest.current) {
+        setPinMessage('GPS wasn’t available. You can still move the map to your venue or type its address.');
+      }
+    }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 30000 });
+  }
+
+  function openPinPicker() {
+    cancelLocationLookup();
+    const start = point ?? defaultCenter;
+    setPinStart({ point: start, zoom: point ? 16 : 11 });
+    setMapCenter(start);
+    setPinDraft(point);
+    setPinMessage('');
+    setPinOpen(true);
+    if (!point) centerOnCurrentLocation();
+  }
+
+  function pickDraft(p: Point) {
+    if (!validPoint(p)) return;
+    pinRequest.current++;
+    setPinDraft(p);
+    setPinMessage('Pin placed. Drag it to adjust, or choose Use this pin.');
+  }
+
+  function useDraftPin() {
+    if (!pinDraft) return;
+    cancelLocationLookup();
+    selectPoint(pinDraft, 'Dropped venue pin', `Coordinates: ${pinDraft.lat.toFixed(6)}, ${pinDraft.lng.toFixed(6)}`, undefined, true);
+    closePinPicker();
+  }
+
   return <div className="space-y-4">
+    <button type="button" aria-expanded={pinOpen} aria-controls={pinOpen ? 'venue-pin-picker' : undefined}
+      className="pill primary" onClick={pinOpen ? closePinPicker : openPinPicker}>
+      <MapPin size={16} /> {pinOpen ? 'Close map' : 'Drop a pin'}
+    </button>
+    {pinOpen && <section id="venue-pin-picker" aria-label="Choose a venue pin" className="space-y-3 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3">
+      <p className="text-sm text-white">Tap the venue on the map, or drag the pin to move it. Your current location only sets the starting view.</p>
+      <div className="relative h-[min(45dvh,22rem)] min-h-48 overflow-hidden rounded-xl border border-neutral-700">
+        {hasMapKey && !mapError ? (
+          <APIProvider apiKey={API_KEY} onError={() => setMapError(true)}>
+            <Map defaultCenter={pinStart.point} defaultZoom={pinStart.zoom} mapId={MAP_ID || undefined}
+              gestureHandling="greedy"
+              onCenterChanged={event => setMapCenter(event.detail.center)}
+              onClick={event => { if (event.detail.latLng) pickDraft(event.detail.latLng); }}>
+              <MapRecenter point={pinStart.point} zoom={pinStart.zoom} />
+              {pinDraft && MAP_ID && <AdvancedMarker position={pinDraft} draggable onDragEnd={event => {
+                if (event.latLng) pickDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+              }}><Pin /></AdvancedMarker>}
+              {pinDraft && !MAP_ID && <Marker position={pinDraft} draggable onDragEnd={event => {
+                if (event.latLng) pickDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+              }} />}
+            </Map>
+          </APIProvider>
+        ) : (
+          <Suspense fallback={<p role="status" className="p-3 text-sm text-neutral-300">Loading map…</p>}>
+            <VenuePinMap start={pinStart.point} zoom={pinStart.zoom} draft={pinDraft} onPick={pickDraft} onCenterChange={setMapCenter} />
+          </Suspense>
+        )}
+        {!pinDraft && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/80 p-1 text-white"><MapPin size={18} /></span>}
+      </div>
+      {pinMessage && <p role="status" className="text-sm text-neutral-300">{pinMessage}</p>}
+      {pinDraft && <p className="text-xs text-neutral-300">Selected pin: {pinDraft.lat.toFixed(6)}, {pinDraft.lng.toFixed(6)}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="pill" onClick={centerOnCurrentLocation}>
+          <Navigation size={16} /> Center near me
+        </button>
+        <button type="button" className="pill" onClick={() => pickDraft(mapCenter)}>Place pin at center</button>
+        <button type="button" className="pill primary" onClick={useDraftPin} disabled={!pinDraft}>Use this pin</button>
+      </div>
+    </section>}
     <div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
       <label htmlFor="venue-address" className="block font-bold text-sm text-white">Venue address</label>
       <p id="venue-address-help" className="text-xs text-neutral-300">Include the venue name, street or landmark, and city. No location permission needed.</p>
@@ -219,7 +321,7 @@ export function EventLocationPicker({
     </div>
 
     <details className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
-      <summary className="cursor-pointer font-bold text-sm text-white">Search, use GPS or choose a map pin</summary>
+      <summary className="cursor-pointer font-bold text-sm text-white">Search for a venue or use GPS</summary>
       <div className="mt-4 space-y-3">
         <label htmlFor="venue-search" className="block text-xs font-bold text-white">Search for a venue</label>
         <div className="flex flex-wrap items-center gap-2">
@@ -256,23 +358,6 @@ export function EventLocationPicker({
         </button>
         {gpsMessage && <p role="status" className="text-sm text-neutral-300">{gpsMessage}</p>}
 
-        {hasMapKey && !mapError ? <>
-          <p className="text-xs text-neutral-300">Tap the map to choose a pin, or drag an existing marker.</p>
-          <div className="h-60 overflow-hidden rounded-xl border border-neutral-700">
-            <APIProvider apiKey={API_KEY} onError={() => setMapError(true)}>
-              <Map defaultCenter={point ?? defaultCenter} defaultZoom={point ? 17 : 13} mapId={MAP_ID || undefined}
-                onClick={event => { if (event.detail.latLng) chooseMapPin(event.detail.latLng); }}>
-                <MapRecenter point={point} />
-                {point && MAP_ID && <AdvancedMarker position={point} draggable onDragEnd={event => {
-                  if (event.latLng) chooseMapPin({ lat: event.latLng.lat(), lng: event.latLng.lng() });
-                }}><Pin /></AdvancedMarker>}
-                {point && !MAP_ID && <Marker position={point} draggable onDragEnd={event => {
-                  if (event.latLng) chooseMapPin({ lat: event.latLng.lat(), lng: event.latLng.lng() });
-                }} />}
-              </Map>
-            </APIProvider>
-          </div>
-        </> : <p className="text-xs text-neutral-300">The interactive map is unavailable. You can still use GPS, search, or enter your venue address.</p>}
         <div className="space-y-2">
           <label htmlFor="venue-coordinates" className="block text-xs font-bold text-white">Venue coordinates (optional)</label>
           <input id="venue-coordinates" value={coordinates} placeholder="Latitude, longitude"
