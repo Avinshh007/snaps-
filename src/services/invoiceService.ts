@@ -1,3 +1,4 @@
+import { hasLocationCoordinates } from './venueLocation';
 import jsPDF from 'jspdf';
 import { Booking } from '../types';
 
@@ -23,9 +24,8 @@ export class InvoiceService {
     });
 
     const loc = booking.eventLocation;
-    const lat = loc?.latitude ? loc.latitude.toFixed(6) : '17.432500';
-    const lng = loc?.longitude ? loc.longitude.toFixed(6) : '78.407100';
-    const mapsUrl = loc?.googleMapsUrl || `https://www.google.com/maps?q=${lat},${lng}`;
+    const coordinates = hasLocationCoordinates(loc) ? `${loc.latitude.toFixed(6)}, ${loc.longitude.toFixed(6)}` : null;
+    const mapsUrl = loc?.googleMapsUrl;
     const invoiceNum = booking.bookingNumber.replace('SNAP-', 'INV-').replace('SS-2026-', 'INV-20260722-');
 
     // Brand Colors
@@ -117,7 +117,7 @@ export class InvoiceService {
     doc.setFont('Helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('VERIFIED SHOOT LOCATION', 20, y + 7);
+    doc.text('SHOOT LOCATION', 20, y + 7);
 
     doc.setFont('Helvetica', 'bold');
     doc.setFontSize(9);
@@ -131,7 +131,8 @@ export class InvoiceService {
 
     doc.setFontSize(8);
     doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text(`GPS Coordinates: ${lat}, ${lng} | Google Maps: ${mapsUrl}`, 20, y + 30);
+    if (coordinates) doc.text(`GPS Coordinates: ${coordinates}`, 20, y + 30);
+    if (mapsUrl) doc.textWithLink('Open in Google Maps', 20, y + 35, { url: mapsUrl });
 
     // Pricing Table Header
     y += 44;

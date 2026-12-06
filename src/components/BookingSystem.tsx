@@ -3,8 +3,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import { EventCategory, TimeSlotId, Booking, EventLocation } from '../types';
 import { BASE_PRICES, PACKAGE_PRESETS, EVENT_CATEGORIES, TIME_SLOTS } from '../data/mockData';
 import { EventLocationPicker } from './EventLocationPicker';
+import { hasLocationCoordinates } from '../services/venueLocation';
 import { WhatsAppService } from '../services/whatsappService';
 import { generateBookingId } from '../services/invoiceService';
+import { earliestBookingDate, isFutureBookingDate } from '../services/bookingDate';
 import {
   X,
   CheckCircle2,
@@ -37,12 +39,6 @@ interface BookingSystemProps {
   preselectedCity?: string;
 }
 
-function localDate(offset = 0) {
-  const day = new Date();
-  day.setDate(day.getDate() + offset);
-  return [day.getFullYear(), String(day.getMonth()+1).padStart(2,'0'), String(day.getDate()).padStart(2,'0')].join('-');
-}
-
 export const BookingSystem: React.FC<BookingSystemProps> = ({
   isOpen,
   onClose,
@@ -65,15 +61,15 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   // Form states
   const [eventType, setEventType] = useState<EventCategory>(preselectedCategory || 'Wedding');
   const [duration, setDuration] = useState<string>('4 Hours Express');
-  const [date, setDate] = useState<string>(preselectedDate || localDate());
+  const [date, setDate] = useState<string>(() => isFutureBookingDate(preselectedDate) ? preselectedDate : "");
   const [timeSlot, setTimeSlot] = useState<TimeSlotId>(preselectedSlot);
 
   useEffect(() => {
     if (isOpen) {
       if (preselectedCategory) { setEventType(preselectedCategory); setStep(1); setDuration(preselectedPackage || "4 Hours Express"); }
       if (preselectedCity) {setCity(preselectedCity); setEventLocation(null);}
-      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setDate(localDate());setTermsAccepted(false);}
-      if (preselectedDate) setDate(preselectedDate);
+      if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setTermsAccepted(false);}
+      setDate(isFutureBookingDate(preselectedDate) ? preselectedDate : "");
       setValidationError(null);
     }
   }, [isOpen, preselectedCategory, preselectedPackage, preselectedCity, preselectedDate]);
@@ -103,13 +99,13 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const handleNextStep = () => {
     setValidationError(null);
 
-    if (step === 2 && (!date || date < localDate())) {setValidationError("Choose today or a future date.");return;}
+    if (step === 2 && !isFutureBookingDate(date)) {setValidationError("Choose a date from tomorrow onward.");return;}
     if (step === 3 && (!customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {setValidationError("Enter your name, a valid mobile number and a valid email if supplied.");return;}
     if (step === 3 && !termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');return;}
 
     if (step === 4) {
-      if (!eventLocation || !Number.isFinite(eventLocation.latitude) || !Number.isFinite(eventLocation.longitude)) {
-        setValidationError('Please select your event location using GPS or Search.');
+      if (!eventLocation?.formattedAddress.trim()) {
+        setValidationError('Enter your venue address or select a location.');
         return;
       }
       if (!eventLocation.confirmed) {
@@ -138,13 +134,13 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
       return;
     }
 
-    if (!eventLocation || !eventLocation.confirmed) {
+    if (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed) {
       setValidationError('Please select and confirm your shoot location before submitting.');
       setStep(4);
       return;
     }
 
-    if (!date || date < localDate()) {setStep(2);setValidationError("Choose today or a future date.");return;}
+    if (!isFutureBookingDate(date)) {setStep(2);setValidationError("Choose a date from tomorrow onward.");return;}
     const slotObj = TIME_SLOTS.find((s) => s.id === timeSlot);
     const slotLabel = slotObj?.label || 'Evening Prime';
     const timeRange = slotObj?.timeRange || '4:00 PM - 8:00 PM';
@@ -321,36 +317,22 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                   </p>
                 </div>
 
-                {/* Date Picker */}
-                <div className="bg-neutral-900/80 border border-neutral-800 p-5 rounded-3xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono uppercase text-amber-400 font-bold">
-                      Event date
-                    </span>
-                    <input
-                      type="date" aria-label="Event date" min={localDate()}
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className="bg-black border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-amber-400 font-mono focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2">
-                    {Array.from({length:6}, (_,i)=>localDate(i)).map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setDate(d)}
-                        className={`p-2.5 rounded-2xl border text-center transition ${date === d
-                          ? 'bg-gradient-brand text-white border-amber-400 font-bold shadow-[0_0_15px_rgba(255,59,0,0.4)]'
-                          : 'bg-black/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
-                          }`}
-                      >
-                        <div className="text-xs font-bold">{d.slice(8)}</div>
-                        <div className="text-[10px] text-neutral-400 uppercase">{d.slice(5, 7)} / {d.slice(0,4)}</div>
-                      </button>
-                    ))}
-                  </div>
+                <div className="space-y-2">
+                  <label htmlFor="booking-event-date" className="block text-xs font-mono uppercase text-amber-400 font-bold">
+                    Event date
+                  </label>
+                  <input
+                    id="booking-event-date" type="date" min={earliestBookingDate()} required
+                    aria-describedby="booking-event-date-help" value={date}
+                    onChange={event => {
+                      setDate(event.target.value);
+                      setValidationError(null);
+                    }}
+                    className="block w-full min-w-0 rounded-xl border border-neutral-700 bg-black px-3 py-3 text-base text-white [color-scheme:dark]"
+                  />
+                  <p id="booking-event-date-help" className="text-xs text-neutral-400">
+                    Bookings start tomorrow.
+                  </p>
                 </div>
 
                 {/* Time Slot Picker */}
@@ -497,7 +479,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     Where is your event? *
                   </h3>
                   <p className="text-xs text-neutral-400 font-inter">
-                    Provide the exact venue location so your assigned cinematographer can navigate seamlessly.
+                    Enter your venue address, or use search, GPS or a map pin to help find it.
                   </p>
                 </div>
 
@@ -562,16 +544,16 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <p>{[customerEmail,guestsCount,additionalNotes].filter(Boolean).join(" ? ")}</p>
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-400 font-mono text-[10px] uppercase">📍 Shoot Location:</span>
-                        {eventLocation.verified && (
+                        {hasLocationCoordinates(eventLocation) && (
                           <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/40">
-                            ✔ VERIFIED GPS LOCATION
+                            ✔ LOCATION PIN INCLUDED
                           </span>
                         )}
                       </div>
                       <div className="font-bold text-white text-sm">{eventLocation.venueName || 'Selected Venue'}</div>
-                      <div className="text-neutral-300 text-xs font-inter">{eventLocation.formattedAddress}</div>
+                      <div className="break-words text-neutral-300 text-xs font-inter">{eventLocation.formattedAddress}</div>
                       <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-amber-400 gap-2 pt-1 border-t border-neutral-800/80">
-                        <span>Lat: {eventLocation.latitude.toFixed(6)}, Lng: {eventLocation.longitude.toFixed(6)}</span>
+                        {hasLocationCoordinates(eventLocation) && <span>Lat: {eventLocation.latitude.toFixed(6)}, Lng: {eventLocation.longitude.toFixed(6)}</span>}
                         <a
                           href={eventLocation.googleMapsUrl}
                           target="_blank"
@@ -703,7 +685,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  disabled={(step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation || !eventLocation.confirmed))}
+                  disabled={(step === 2 && !isFutureBookingDate(date)) || (step === 3 && (!termsAccepted || !customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) || (step === 4 && (!eventLocation?.formattedAddress.trim() || !eventLocation.confirmed))}
                   className="px-6 py-2.5 rounded-full bg-gradient-brand text-white text-xs font-bold font-space uppercase tracking-wider shadow-lg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center space-x-2"
                 >
                   <span>Continue</span>
