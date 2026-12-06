@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { EventCategory, TimeSlotId, Booking, EventLocation } from '../types';
-import { BASE_PRICES, PACKAGE_PRESETS, EVENT_CATEGORIES, TIME_SLOTS } from '../data/mockData';
+import { TIME_SLOTS } from '../data/mockData';
+import { priceLabel, usePublicContent } from '../cms/PublicContent';
 import { EventLocationPicker } from './EventLocationPicker';
 import { hasLocationCoordinates } from '../services/venueLocation';
 import { WhatsAppService } from '../services/whatsappService';
@@ -49,6 +50,13 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 }) => {
 
 
+  const {packages,settings,mode,eventCategories}=usePublicContent();
+  const initialEvent = (preselectedCategory && eventCategories.includes(preselectedCategory) ? preselectedCategory : eventCategories.includes('Wedding') ? 'Wedding' : eventCategories[0]) ?? 'Wedding';
+  const packageFor = (category:EventCategory, title?:string) => {
+    const options=packages.filter(p=>p.category===category);
+    return options.find(p=>p.title===title) ?? options.find(p=>p.title==='4 Hours Express') ?? options[0];
+  };
+
   // 6 Steps:
   // 1: Event Type & Duration
   // 2: Date & Slot
@@ -59,14 +67,14 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const [step, setStep] = useState<number>(1);
 
   // Form states
-  const [eventType, setEventType] = useState<EventCategory>(preselectedCategory || 'Wedding');
-  const [duration, setDuration] = useState<string>('4 Hours Express');
+  const [eventType, setEventType] = useState<EventCategory>(initialEvent);
+  const [duration, setDuration] = useState<string>(()=>packageFor(initialEvent,preselectedPackage)?.title??'');
   const [date, setDate] = useState<string>(() => isFutureBookingDate(preselectedDate) ? preselectedDate : "");
   const [timeSlot, setTimeSlot] = useState<TimeSlotId>(preselectedSlot);
 
   useEffect(() => {
     if (isOpen) {
-      if (preselectedCategory) { setEventType(preselectedCategory); setStep(1); setDuration(preselectedPackage || "4 Hours Express"); }
+      setEventType(initialEvent); setStep(1); setDuration(packageFor(initialEvent,preselectedPackage)?.title ?? '');
       if (preselectedCity) {setCity(preselectedCity); setEventLocation(null);}
       if (completedBooking) {setGuestsCount('');setCity(preselectedCity || '');setCompletedBooking(null);setStep(1);setCustomerName("");setCustomerPhone("");setCustomerEmail("");setAdditionalNotes("");setEventLocation(null);setTermsAccepted(false);}
       setDate(isFutureBookingDate(preselectedDate) ? preselectedDate : "");
@@ -90,15 +98,24 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [completedBooking, setCompletedBooking] = useState<Booking | null>(null);
 
-  // The existing category rate applies to all coverage options in that category.
-  const basePrices = BASE_PRICES;
-
-  const totalAmount = basePrices[eventType] || 14999;
+  useEffect(()=>{
+    if(!isOpen || step!==1 || packages.some(p=>p.category===eventType && p.title===duration))return;
+    const next=eventCategories.includes(eventType)?eventType:initialEvent;
+    setEventType(next);
+    setDuration(packageFor(next)?.title??'');
+  },[isOpen,step,eventType,duration,packages,initialEvent]);
+  const selectedPackage=packages.find(p=>p.category===eventType && p.title===duration);
+  const totalAmount=selectedPackage?.price ?? 0;
+  function lowestPrice(category:EventCategory) {
+    const prices=packages.filter(p=>p.category===category && p.price!==null).map(p=>p.price!);
+    return prices.length ? Math.min(...prices) : null;
+  }
 
 
   const handleNextStep = () => {
     setValidationError(null);
 
+    if (step === 1 && !selectedPackage) {setValidationError('Select an available package to continue.');return;}
     if (step === 2 && !isFutureBookingDate(date)) {setValidationError("Choose a date from tomorrow onward.");return;}
     if (step === 3 && (!customerName.trim() || !/^\+?\d{10,15}$/.test(customerPhone.replace(/[ ()-]/g,"")) || (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)))) {setValidationError("Enter your name, a valid mobile number and a valid email if supplied.");return;}
     if (step === 3 && !termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');return;}
@@ -126,6 +143,9 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
     setValidationError(null);
 
     if (!termsAccepted) {setValidationError('Please accept the Terms & Conditions to continue.');setStep(3);return;}
+
+    if (!settings.whatsapp) {setValidationError('The booking number is temporarily unavailable. Please try again later.');return;}
+    if (!selectedPackage) {setValidationError('This package is no longer available. Choose another package.');setStep(1);return;}
 
     // Validation check
     if (!customerName.trim() || !customerPhone.trim()) {
@@ -178,7 +198,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
     };
 
     // Open WhatsApp during the user's click gesture, before any asynchronous work.
-    if (!WhatsAppService.sendBookingToAdmin(newBookingObj)) {setValidationError("Allow WhatsApp to open, then try again.");return;}
+    if (!WhatsAppService.sendBookingToAdmin(newBookingObj,settings.whatsapp)) {setValidationError("Allow WhatsApp to open, then try again.");return;}
     setCompletedBooking(newBookingObj);
     setStep(6);
   };
@@ -254,11 +274,12 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                  {EVENT_CATEGORIES.map((ev) => (
+                  {!eventCategories.length && <p role="status">{mode==='loading'?'Loading packages…':'Packages are temporarily unavailable.'}</p>}
+                  {eventCategories.map((ev) => (
                     <button
                       key={ev}
                       type="button"
-                      onClick={() => {setEventType(ev);setDuration("4 Hours Express");}}
+                      onClick={() => {setEventType(ev);setDuration(packageFor(ev)?.title??'');}}
                       className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between h-24 ${eventType === ev
                         ? 'bg-gradient-brand text-white border-amber-400 font-bold shadow-[0_0_20px_rgba(255,59,0,0.4)]'
                         : 'bg-neutral-900/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
@@ -268,7 +289,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <div>
                         <span className="font-space text-xs font-semibold block">{ev}</span>
                         <span className="text-[10px] font-mono opacity-80">
-                          From ₹{(basePrices[ev] || 14999).toLocaleString('en-IN')}
+                          {lowestPrice(ev)===null?'Contact for price':'From '+priceLabel(lowestPrice(ev))}
                         </span>
                       </div>
                     </button>
@@ -281,12 +302,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                     Choose Coverage Duration / Package
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {[
-                      ...PACKAGE_PRESETS.filter(p=>p.category === eventType).map(p=>({label:p.title,detail:p.duration})),
-                      { label: '4 Hours Express', detail: '1x 4K Master Reel + Teaser' },
-                      { label: '8 Hours Full Day', detail: '3x 4K Master Reels + Raw Footages' },
-                      { label: '12 Hours Grand Production', detail: '5x 4K Reels + Drone Cinema' },
-                    ].map((pkg) => (
+                    {packages.filter(p=>p.category===eventType).map(p=>({label:p.title,detail:p.duration,price:p.price,reelCount:p.reelCount})).map((pkg) => (
                       <button
                         key={pkg.label}
                         type="button"
@@ -297,7 +313,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                           }`}
                       >
                         <div className="font-space text-xs font-bold">{pkg.label}</div>
-                        <div className="text-[10px] text-neutral-400 mt-0.5">{pkg.detail}</div>
+                        <div className="text-[10px] text-neutral-400 mt-0.5">{pkg.detail}{mode==='cms' && pkg.reelCount!==null && <> · {pkg.reelCount} {pkg.reelCount===1?'reel':'reels'}</>}</div>{mode==='cms' && <div className="text-[10px]">{priceLabel(pkg.price)}</div>}
                       </button>
                     ))}
                   </div>
@@ -515,7 +531,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                       <h4 className="font-space font-bold text-base text-amber-400">{eventType} Reel Shoot</h4>
                     </div>
                     <span className="bg-amber-500/20 text-amber-300 font-mono text-xs font-bold px-3 py-1 rounded-full border border-amber-500/40">
-                      ₹{totalAmount.toLocaleString('en-IN')}
+                      {priceLabel(selectedPackage?.price ?? null)}
                     </span>
                   </div>
 
@@ -639,7 +655,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <button
                     type="button"
-                    onClick={WhatsAppService.callAdmin}
+                    disabled={!settings.phone} onClick={()=>{if(settings.phone)WhatsAppService.callAdmin(settings.phone);}}
                     className="py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-space font-bold text-xs uppercase tracking-wider transition flex items-center justify-center space-x-1.5 shadow-lg"
                   >
                     <Phone className="w-4 h-4" />
@@ -648,7 +664,7 @@ export const BookingSystem: React.FC<BookingSystemProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => {if (completedBooking.termsAccepted) WhatsAppService.sendBookingToAdmin(completedBooking);}}
+                    onClick={() => {if (completedBooking.termsAccepted && settings.whatsapp) WhatsAppService.sendBookingToAdmin(completedBooking,settings.whatsapp);}}
                     className="py-3 px-3 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-space font-bold text-xs uppercase tracking-wider transition flex items-center justify-center space-x-1.5 shadow-lg"
                   >
                     <MessageSquare className="w-4 h-4" />

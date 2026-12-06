@@ -1,0 +1,160 @@
+// Run against a local Vite server configured with fake credentials.
+// This test intercepts every provider request; it cannot write to a real service.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const base = process.env.CMS_SMOKE_URL || 'http://127.0.0.1:3906';
+const userId = '00000000-0000-4000-8000-000000000001';
+const videoId = '00000000-0000-4000-8000-000000000002';
+const homeA = '00000000-0000-4000-8000-000000000003';
+const homeB = '00000000-0000-4000-8000-000000000004';
+const albumId = '00000000-0000-4000-8000-000000000005';
+const newVideo = '00000000-0000-4000-8000-000000000006';
+const jwt = ['{"alg":"HS256"}', JSON.stringify({ sub: userId, exp: Math.floor(Date.now()/1000) + 3600 }), 'test'].map(s => Buffer.from(s).toString('base64url')).join('.');
+const owner = { id: userId, display_name: 'Test Owner', active: true, role: 'owner'};
+const seeded = { id: videoId, title: 'Original reel', status: 'published', display_order: 0, resource_type: 'video', category: 'Weddings', asset_state: 'ready', portfolio: false };
+const media = [seeded, {...seeded, id:'00000000-0000-4000-8000-000000000008', title:'Second reel', display_order: 1 }];
+const homepage = [{ id:homeA, media_id:videoId, status:'published', display_order:0 }, {id:homeB, media_id:media[1].id, status:'published',display_order:1}];
+const data = {profiles:[owner], media_library:media, homepage_reels:homepage, monthly_albums:[{id:albumId,title:'Holiday gallery',month:'2026-12-01',status:'published',display_order:0}], album_reels:[], packages:[], reviews:[], activity_logs:[], site_settings:[] };
+const calls = [];
+const until = async assertion => { let error; for(let attempt=0;attempt<80;attempt++) { try { return await assertion(); } catch(e) { error=e; await new Promise(r=>setTimeout(r,100)); } } throw error; };
+async function main() {
+  const chromeModule = process.env.CHROMIUM_MODULE ? require(process.env.CHROMIUM_MODULE) : null;
+  const chrome = chromeModule?.default || chromeModule;
+  const browser = await chromium.launch({ executablePath: chrome && await chrome.executablePath() || undefined, args:['--no-sandbox'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 700 }, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+    const fakeCORS = { 'access-control-allow-origin':base, 'access-control-allow-methods':'GET,POST,PATCH,OPTIONS', 'access-control-allow-headers':'*', 'access-control-expose-headers':'content-range' };
+    async function mock(route) {
+      const req = route.request(), url=new URL(req.url()), method=req.method(), path=url.pathname;
+      if (method === 'OPTIONS') return route.fulfill({status:204, headers:fakeCORS});
+      const body = req.postData() && req.headers()['content-type']?.includes('application/json') ? req.postDataJSON() : null;
+      calls.push({path, method, body});
+      const json = (value, status=200, headers={}) => route.fulfill({status,json:value, headers:{...fakeCORS,...headers}});
+      if (path === '/auth/v1/token') return json({access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'test-refresh',user:{id:userId,email:'fixture@example.test',aud:'authenticated',app_metadata:{},user_metadata:{},created_at:'2026-12-06T00:00:00Z'}});
+      if (path === '/auth/v1/recover') return json({});
+      if (path === '/auth/v1/logout') return route.fulfill({status:204,headers:fakeCORS});
+      if (path === '/rest/v1/rpc/set_reel_destinations') {
+        data.media_library.find(x=>x.id===body.media_id).portfolio=body.portfolio;
+        if(body.homepage) homepage.push({id:'home-new',media_id:body.media_id,status:'published',display_order:2});
+        if(body.album_ids.length) data.album_reels.push({id:'album-new',album_id:body.album_ids[0],media_id:body.media_id,status:'published',display_order:0});
+        return json(null);
+      }
+      if (path === '/rest/v1/rpc/reorder_content') {body.ids.forEach((id,i)=>data[body.table_name].find(row=>row.id===id).display_order=i);return json(null);}
+      const name=path.replace('/rest/v1/','');
+      if (!data[name]) return json({error:'Unexpected mock route: '+path},404);
+      let rows=data[name].filter(row=>[...url.searchParams].every(([key,value])=>!value.startsWith('eq.') || String(row[key])===value.slice(3)));
+      rows.sort((a,b)=>(a.display_order??0)-(b.display_order??0));
+      if(method==='PATCH') rows.forEach(row=>Object.assign(row,body));
+      if(method==='POST') {rows=(Array.isArray(body)?body:[body]).map((row,i)=>({id:'fixture-'+name+'-'+i,...row}));data[name].push(...rows);}
+      const one=req.headers().accept?.includes('object+json');
+      return json(one ? rows[0] : rows,200,{'content-range':rows.length?'0-'+(rows.length-1)+'/'+rows.length:'*/0'});
+    }
+    await page.route('https://snapstest.supabase.co/**', mock);
+    await page.route('**/.netlify/functions/media-*', async route => {
+      const req=route.request(), path = new URL(req.url()).pathname;
+      const body = req.postDataJSON();
+      calls.push({path,method:req.method(),body});
+      if(path.endsWith('media-sign')) return route.fulfill({json:{id:newVideo,uploadUrl:'https://api.cloudinary.com/v1_1/mock/video/upload',fields:{api_key:'test',signature:'mock-signature'}}});
+      if(path.endsWith('media-finalize')) {const row={...seeded,id:newVideo,title:'First QA reel',status:'draft'};media.push(row);return route.fulfill({json:{media:row}});}
+      if(path.endsWith('media-preview')) return route.fulfill({json:body.clear?{cleared:true}:{url:'/never-stream-fixture',thumbnailUrl:'/never-poster-fixture'}});
+      throw new Error('Unexpected media path '+path);
+    });
+    await page.route('https://api.cloudinary.com/**', route => {
+      if(route.request().method()==='OPTIONS') return route.fulfill({status:204,headers:fakeCORS});
+      assert.match(route.request().postData(), /mock-signature/);
+      assert.match(route.request().postData(), /qa\.mp4/);
+      return route.fulfill({json:{public_id:'mock'},headers:fakeCORS});
+    });
+    const nav = async name => { await page.getByRole('button', {name:'Open menu',exact:true}).click(); await page.getByRole('navigation',{name:'Management sections'}).getByRole('button',{name,exact:true}).click(); };
+    const signIn = async () => { await page.getByLabel('Email address').fill('fixture@example.test');await page.getByLabel('Password',{exact:true}).fill('a-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click(); };
+    await page.goto(base + '/admin');
+    await page.getByRole('heading',{name:'Sign in'}).waitFor();
+    assert.equal(await page.getByText('Homepage Reels',{exact:true}).count(),0);
+    await page.getByRole('button',{name:'Forgot password?'}).click();
+    await page.getByLabel('Email address').fill('fixture@example.test');
+    await page.getByRole('button',{name:'Send reset link'}).click();
+    await page.getByText('If an account exists for that email',{exact:false}).waitFor();
+    assert(calls.some(c=>c.path==='/auth/v1/recover'));
+    await signIn();
+    await page.getByRole('heading',{name:'Welcome to Snap Stories'}).waitFor();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+    await nav('Homepage Reels');
+    await page.getByRole('button',{name:'Move Original reel down'}).click();
+    await page.getByText('Display order updated.').waitFor();
+    assert.equal(homepage[0].display_order,1);
+    await page.getByRole('button',{name:'Preview',exact:true}).first().click();
+    await page.getByRole('heading',{name:'Media preview'}).waitFor();
+    await page.getByRole('button',{name:'Close preview'}).click();
+    await until(()=>assert(calls.some(c=>c.path.endsWith('media-preview') && c.body.clear)));
+    await nav('Media Library');
+    await page.getByRole('button',{name:'Upload new reel'}).click();
+    await page.getByLabel('Video file',{exact:false}).setInputFiles({name:'qa.mp4', mimeType:'video/mp4',buffer:Buffer.from('mock video for XHR only')});
+    await page.getByLabel('Title',{exact:true}).fill('First QA reel');
+    await page.getByLabel('Event category',{exact:true}).selectOption('Weddings');
+    await page.getByLabel('Publishing status',{exact:false}).selectOption('published');
+    await page.getByLabel('Homepage Animated Horizontal Reels').check();
+    await page.getByLabel('Monthly Gallery',{exact:true}).check();
+    await page.getByLabel('Holiday gallery (2026-12, published)').check();
+    await page.getByLabel('Main Portfolio').check();
+    await page.getByRole('button',{name:'Upload and save'}).click();
+    await page.getByText('Saved to Snap Stories.').waitFor();
+    assert.equal(calls.filter(c=>c.path.endsWith('media-sign')).length,1);
+    assert.equal(media.find(row=>row.id===newVideo).status,'published');
+    assert.equal(media.find(row=>row.id===newVideo).portfolio,true);
+    assert(homepage.some(row=>row.media_id===newVideo));assert(data.album_reels.some(row=>row.media_id===newVideo));
+    await nav('Customer Reviews');
+    await page.getByRole('button',{name:'Add review'}).click();
+    await page.getByLabel('Customer name').fill('Fixture customer');
+    await page.getByLabel('Event type').fill('Wedding');
+    await page.getByLabel('Customer review',{exact:true}).fill('Test content, never sent to a live project.');
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByText('Saved to Snap Stories.').waitFor();
+    assert.equal(data.reviews[0].customer_name,'Fixture customer');
+    await page.getByRole('button',{name:'Archive',exact:true}).click();
+    await page.getByText('Archived. You can recover it to Draft anytime.').waitFor();
+    await page.getByRole('button',{name:'Recover to draft'}).click();
+    await page.getByText('Moved to Draft.').waitFor();
+    assert.equal(data.reviews[0].status,'draft');
+    await nav('Monthly Gallery');
+    await page.getByRole('button',{name:'Add album'}).click();
+    await page.getByLabel('Month and year (India)',{exact:true}).fill('2027-01');
+    await page.getByLabel('Album title',{exact:true}).fill('January fixture');
+    await page.getByLabel('Publishing status',{exact:true}).selectOption('published');
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByText('Saved to Snap Stories.').waitFor();
+    assert.equal(data.monthly_albums.find(row=>row.title==='January fixture').month,'2027-01-01');
+    await nav('Packages');
+    await page.getByRole('button',{name:'Add package'}).click();
+    await page.getByLabel('Package name',{exact:true}).fill('Test price');
+    await page.getByLabel('Booking event category',{exact:true}).selectOption('Wedding');
+    await page.getByLabel('Price in ₹',{exact:true}).fill('4500');
+    await page.getByLabel('Coverage duration',{exact:true}).fill('4 hours');
+    await page.getByLabel('Number of reels',{exact:true}).fill('2');
+    await page.getByLabel('Package inclusions (one per line)',{exact:true}).fill('Travel\nEditing');
+    await page.getByLabel('Publishing status',{exact:true}).selectOption('published');
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByText('Saved to Snap Stories.').waitFor();
+    assert.equal(data.packages[0].price,4500);
+    assert.deepEqual(data.packages[0].inclusions,['Travel','Editing']);
+    await nav('Website Settings');
+    await page.getByLabel('Contact number',{exact:true}).fill('+91 99999 00000');
+    await page.getByLabel('Additional social links (one per line: Label | https://...)',{exact:true}).fill('YouTube | https://youtube.com/@fixture');
+    await page.getByRole('button',{name:'Save website settings'}).click();
+    await page.getByText('Website settings saved.').waitFor();
+    assert.equal(data.site_settings.find(x=>x.key==='contact_number').value,'+919999900000');
+    assert.deepEqual(data.site_settings.find(x=>x.key==='social_links').value,{YouTube:'https://youtube.com/@fixture'});
+    await page.getByRole('button',{name:'Sign out'}).click();
+    await page.getByRole('heading',{name:'Sign in'}).waitFor();
+    owner.role='content_editor';
+    await signIn();
+    await page.getByRole('heading',{name:'Welcome to Snap Stories'}).waitFor();
+    assert.equal(await page.getByRole('heading',{name:'User Management'}).count(),0);
+    await page.getByRole('button',{name:'Sign out'}).click();
+    await page.getByRole('heading',{name:'Sign in'}).waitFor();
+    owner.active=false;
+    await signIn();
+    await page.getByText('This account does not have access',{exact:false}).waitFor();
+    console.log('Admin mobile smoke passed: reset, owner/editor/revoked roles, reel ordering, private preview, one file upload to three destinations, review archive/recovery, album creation, package/settings writes and signout.');
+  } finally { await browser.close(); }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

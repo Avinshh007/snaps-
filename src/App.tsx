@@ -15,13 +15,28 @@ import { Testimonials } from './components/Testimonials';
 import { FAQ } from './components/FAQ';
 import { Footer } from './components/Footer';
 import { ReelPlayerModal } from './components/ReelPlayerModal';
-import { TESTIMONIALS } from './data/mockData';
+import { PublicContentProvider, usePublicContent } from './cms/PublicContent';
 import type { GalleryItem } from './types';
 
 const BookingSystem = lazy(()=>import('./components/BookingSystem').then(m=>({default:m.BookingSystem})));
 
 
+const Admin = lazy(() => import('./cms/admin/Admin'));
+const MonthlyGallery = lazy(() => import('./cms/MonthlyGallery'));
+const Portfolio = lazy(() => import('./cms/MonthlyGallery').then(m => ({default:m.Portfolio})));
+
 export default function App() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const pending = <p role="status" className="loading-booking">Loading…</p>;
+  if (path === '/admin') return <Suspense fallback={pending}><Admin/></Suspense>;
+  return <PublicContentProvider><Suspense fallback={pending}>
+    {path === '/monthly-gallery' ? <MonthlyGallery/> : <Home/>}
+  </Suspense></PublicContentProvider>;
+}
+
+function Home() {
+  const { settings } = usePublicContent();
+
 
   const [selection,setSelection] = useState<BookingSelection>({});
   const [open,setOpen] = useState(false);
@@ -35,15 +50,13 @@ export default function App() {
     <Navbar onOpenBooking={()=>book()}/>
     <main id="main"><Hero onOpenBooking={()=>book()} onExploreCreators={()=>navigate('packages')}/>
     <Gallery modalOpen={Boolean(reel)||open} onOpenReelModal={setReel}/>
+    <Suspense fallback={null}><Portfolio onOpenReel={setReel}/></Suspense>
     <Benefits onBook={city=>book({city})}/><Features/>
     <Packages onSelectPackageBooking={p=>book({category:p.category,packageName:p.title})}/>
     <LuxuryBanner onBook={p=>book({category:p.category,packageName:p.title})}/><WhyChooseUs/>
-    <Testimonials onPlayVideoTestimonial={(event,name,avatar,thumbnail)=>{
-      const review=TESTIMONIALS.find(t=>t.clientName===name && t.event===event);
-      if(review?.instagramUrl) setReel({id:review.id,title:event+' client review',category:'Other',creatorName:name,creatorAvatar:avatar,thumbnail,instagramUrl:review.instagramUrl,isReel:true,aspectRatio:'9:16'});
-    }}/><BecomePartner/><FAQ/><Promo/><BookingIntro onBook={book}/></main>
+    <Testimonials onOpenReel={setReel}/><BecomePartner/><FAQ/><Promo/><BookingIntro onBook={book}/></main>
     <Footer onNavigate={navigate} onOpenBooking={()=>book()}/>
-    <div className="quick-links"><button aria-label="Book now" onClick={()=>book()}><CalendarDays/><span>Book now</span></button><a href="https://wa.me/918247432669" aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><MessageCircle/><span>Chat on WhatsApp</span></a></div>
+    <div className="quick-links"><button aria-label="Book now" onClick={()=>book()}><CalendarDays/><span>Book now</span></button>{settings.whatsappUrl && <a href={settings.whatsappUrl} aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><MessageCircle/><span>Chat on WhatsApp</span></a>}</div>
     <ReelPlayerModal reel={reel} onClose={()=>setReel(null)}/>
     {started && <Suspense fallback={<p role="status" className="loading-booking">Opening booking…</p>}><BookingSystem isOpen={open} onClose={()=>setOpen(false)} preselectedCategory={selection.category} preselectedPackage={selection.packageName} preselectedCity={selection.city} preselectedDate={selection.date}/></Suspense>}
   </div></MotionConfig></ThemeProvider>;

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
+import { usePublicContent } from '../cms/PublicContent';
 import { creatorApplicationUrl } from '../services/creatorApplicationService';
 
 export function CreatorApplicationModal({ onClose }: { onClose: () => void }) {
+  const { settings } = usePublicContent();
   const dialog = useRef<HTMLDialogElement>(null);
   const reduce = useReducedMotion();
   const [prepared, setPrepared] = useState(false);
@@ -17,7 +19,7 @@ export function CreatorApplicationModal({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    for (const input of Array.from(form.querySelectorAll('input'))) {
+    for (const input of Array.from(form.querySelectorAll<HTMLInputElement>('input'))) {
       const value = input.value.trim();
       let error = '';
       if (input.required && !value) error = 'Please complete this field.';
@@ -27,7 +29,8 @@ export function CreatorApplicationModal({ onClose }: { onClose: () => void }) {
       else if (input.name === 'portfolio' && !value && !String(data.get('instagram')).trim()) error = 'Add an Instagram profile or a portfolio link.';
       if (error) { input.setCustomValidity(error); input.reportValidity(); return; }
     }
-    window.open(creatorApplicationUrl(data), '_blank', 'noopener,noreferrer');
+    if (!settings.whatsapp) return;
+    window.open(creatorApplicationUrl(data, settings.whatsapp), '_blank', 'noopener,noreferrer');
     setPrepared(true);
   }
   return <dialog ref={dialog} className="creator-dialog" aria-labelledby="creator-title"
@@ -53,7 +56,8 @@ export function CreatorApplicationModal({ onClose }: { onClose: () => void }) {
         <label>Portfolio or reel sample URL<input name="portfolio" type="url" aria-describedby="creator-links" placeholder="https://…" maxLength={500}/></label>
         <label className="creator-wide">Availability<input name="availability" required maxLength={160} placeholder="e.g. Weekends in Hyderabad"/></label>
         <label className="creator-wide">Additional information (optional)<textarea name="notes" rows={2} maxLength={500}/></label>
-        <button type="submit" className="pill primary">Open WhatsApp <ArrowUpRight size={16}/></button>
+        <button type="submit" disabled={!settings.whatsapp} className="pill primary">Open WhatsApp <ArrowUpRight size={16}/></button>
+        {!settings.whatsapp && <p className="creator-wide" role="status">Applications are temporarily unavailable. Please try again later.</p>}
         {prepared && <p className="creator-wide" role="status">Your application is ready. Tap Send in WhatsApp to share it with Snap Stories.</p>}
       </form>
     </motion.div>

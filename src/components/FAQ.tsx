@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FAQS } from '../data/mockData';
+import { usePublicContent } from '../cms/PublicContent';
 import { ChevronDown, HelpCircle, Sparkles } from 'lucide-react';
 
 export const FAQ: React.FC = () => {
+  const {faqs}=usePublicContent();
   const [openId, setOpenId] = useState<string>('faq-1');
 
   const toggleFAQ = (id: string) => {
@@ -25,7 +26,7 @@ export const FAQ: React.FC = () => {
 
         {/* Animated Accordion List */}
         <div className="space-y-4">
-          {FAQS.map((faq) => {
+          {faqs.map((faq) => {
             const isOpen = openId === faq.id;
             return (
               <div

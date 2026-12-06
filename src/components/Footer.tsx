@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { usePublicContent } from '../cms/PublicContent';
 import { Logo } from './Logo';
 import { Instagram, Youtube, Facebook, MessageCircle, ArrowUpRight, Heart } from 'lucide-react';
 
@@ -9,6 +10,7 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => {
+  const {settings}=usePublicContent();
   const {theme,toggleTheme} = useTheme();
   return (
     <footer id="contact" className="bg-[#0a0a0a] border-t border-neutral-900 pt-20 pb-12 relative overflow-hidden">
@@ -24,23 +26,23 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
               Snap Stories is India's premier luxury platform for booking on-demand Instagram Reel Shoots for Weddings, Engagements, Corporate Events & Special Occasions. Express 24-hour delivery in 4K.
             </p>
             <div className="flex items-center space-x-3 pt-2">
-              <a
-                aria-label="Snap Stories on Instagram" href="https://www.instagram.com/snaps._.stories/"
+              {settings.instagram && <a
+                aria-label="Snap Stories on Instagram" href={settings.instagram}
                 target="_blank"
                 rel="noreferrer"
                 className="p-2.5 rounded-full bg-neutral-900 hover:bg-gradient-brand text-neutral-300 hover:text-white transition"
               >
                 <Instagram className="w-4 h-4" />
-              </a>
-              <a
-                aria-label="WhatsApp Snap Stories" href="https://wa.me/918247432669"
+              </a>}
+              {settings.whatsappUrl && <a
+                aria-label="WhatsApp Snap Stories" href={settings.whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="p-2.5 rounded-full bg-neutral-900 hover:bg-emerald-600 text-neutral-300 hover:text-white transition"
               >
                 <MessageCircle className="w-4 h-4" />
-              </a>
-
+              </a>}
+              {settings.social.map(([name,url])=><a key={name} className="text-xs" href={url} target="_blank" rel="noreferrer">{name} ↗</a>)}
             </div>
           </div>
 
@@ -50,6 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
               Explore Platform
             </h4>
             <ul className="space-y-2.5 text-xs text-neutral-400 font-inter">
+              <li><a className="hover:text-white" href="/monthly-gallery">Monthly Gallery</a></li>
               {['home', 'why-us', 'packages', 'gallery', 'testimonials', 'faq'].map((id) => (
                 <li key={id}>
                   <button
@@ -88,8 +91,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
             </h4>
             <div className="text-xs text-neutral-400 space-y-2 font-inter">
               <p>📍 KAKINADA</p>
-              <p>✉️ <a href="mailto:bhargav@snapstories.in">bhargav@snapstories.in</a></p>
-              <p>📞 <a href="tel:+918247432669">+91 8247432669</a></p>
+              {settings.email && <p>✉️ <a href={'mailto:'+settings.email}>{settings.email}</a></p>}
+              {settings.phone && <p>📞 <a href={'tel:'+settings.phone.replace(/[^+0-9]/g,'')}>{settings.phone}</a></p>}
             </div>
             <button
               onClick={onOpenBooking}
