@@ -77,10 +77,10 @@ export class WhatsAppService {
   }
 
   /** Call synchronously from the confirm click so mobile browsers allow the WhatsApp window. */
-  static sendBookingToAdmin(booking: Booking): boolean {
+  static sendBookingToAdmin(booking: Booking, phone?: string): boolean {
     if (booking.termsAccepted !== true) return false;
     try {
-      const url = this.buildUrl(this.buildAdminMessage(booking));
+      const url = this.buildUrl(this.buildAdminMessage(booking), phone);
       const whatsappWindow = window.open(url, '_blank');
       if (whatsappWindow) whatsappWindow.opener = null;
       return Boolean(whatsappWindow);
@@ -90,7 +90,8 @@ export class WhatsAppService {
     }
   }
 
-  static callAdmin(): void {
-    window.open(`tel:${WhatsAppService.ADMIN_PHONE.replace(/\s/g, '')}`);
+  static callAdmin(phone = WhatsAppService.ADMIN_PHONE): void {
+    const normalized = phone.replace(/[^+\d]/g, '');
+    if (/^\+?\d{8,15}$/.test(normalized)) window.open(`tel:${normalized}`);
   }
 }

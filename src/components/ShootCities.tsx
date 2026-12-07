@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
-import { CITIES } from '../data/mockData';
-
-const shootCities = [...new Set([
-  'Kakinada', 'Hyderabad', 'Bengaluru', 'Chennai', 'Kochi', 'Visakhapatnam', 'Mysuru',
-  'Coimbatore', 'Thiruvananthapuram', 'Madurai', 'Vijayawada', 'Mangaluru', ...CITIES,
-])];
+import { usePublicContent } from '../cms/PublicContent';
 
 export function ShootCities({ onBook }: { onBook: (city: string) => void }) {
+  const {marqueeCities:shootCities}=usePublicContent();
   const viewport = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
