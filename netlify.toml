@@ -1,16 +1,11 @@
 [build]
   command = "npm run build"
   publish = "dist"
-  functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "22"
 
-[functions]
-  node_bundler = "esbuild"
-
-# Intentionally only rewrite the two client-side routes. Leave missing static files
-# and /.netlify/functions/* to Netlify instead of returning HTML for API errors.
+# Keep direct links to the admin notice and monthly gallery working.
 [[redirects]]
   from = "/admin"
   to = "/index.html"
@@ -25,6 +20,3 @@
   from = "/monthly-gallery"
   to = "/index.html"
   status = 200
-
-[context.deploy-preview.environment]
-  VITE_CMS_REQUIRED = "true"

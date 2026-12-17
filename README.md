@@ -26,10 +26,10 @@ The message uses WhatsApp bold formatting and is limited to 1,500 characters. Lo
 
 Copy `.env.example` to `.env` only if you need to configure the existing Gemini or AI Studio app values. WhatsApp booking does not require a token, server, or environment variables.
 
-## Snap Stories CMS
+## Static content while CMS editing is paused
 
-- [Deployment, security and acceptance checklist](docs/cms-setup.md)
-- [Supabase setup, migrations and database tests](supabase/README.md)
-- [Day-to-day manager guide](docs/cms-manager-guide.md)
+The public site reads its site-owned catalog from the repository. Booking still opens a prefilled WhatsApp message. The admin route shows a maintenance notice instead of accepting logins or uploads. Monthly Gallery stays accessible, but previously uploaded albums, edits, and media are not automatically copied to the public site.
 
-Check TypeScript and build with `npm run lint && npm run build`. Run the mocked Netlify media tests with `node --test netlify/tests/media.test.mjs`. Use `netlify dev` for local SPA and Function routing. The mock browser tests are `tests/public-cms.e2e.cjs`, `src/cms/admin/smoke.cjs`, and `scripts/test-booking-mobile.cjs`; see their test URLs and options in each file. The SQL/RLS test runs against an isolated disposable PostgreSQL instance or the bundled PGlite harness, not a live client database.
+Before switching production, compare the bundled catalog with the approved live content and export the existing records and media references for migration. Keep existing private media private. No hosted data or media should be deleted during this transition.
+
+Run `npm run lint && npm run build` to check TypeScript and build the site. For the browser checks, install Playwright in your test environment and run `tests/public-static.e2e.cjs` and `scripts/test-booking-mobile.cjs` against a local preview.
